@@ -1,0 +1,155 @@
+/* Design tokens only (no layout rules).
+   Use OKLCH where possible; keep hex fallbacks via paired tokens.
+*/
+
+:root {
+  /* Brand palette (fallback hex) */
+  --color-brand-hex: #415fb6;
+  --color-brand-2-hex: #8c93c9;
+  --color-text-hex: #444655;
+  --color-heading-hex: #242239;
+  --color-bg-hex: #f7f8ff;
+  --color-surface-hex: #ffffff;
+  --color-surface-2-hex: #f2f3ff;
+  --color-alt-hex: #a9aabc;
+  --color-link-hex: #7ea4ff;
+
+  /* OKLCH preferred tokens (progressive enhancement) */
+  --color-brand: oklch(0.54 0.14 265);
+  --color-brand-2: oklch(0.68 0.08 285);
+  --color-text: oklch(0.41 0.03 285);
+  --color-heading: oklch(0.28 0.04 285);
+  --color-bg: oklch(0.98 0.01 285);
+  --color-surface: oklch(1 0 0);
+  --color-surface-2: oklch(0.965 0.01 285);
+  --color-alt: oklch(0.75 0.02 285);
+  --color-link: oklch(0.73 0.12 270);
+
+  /* Borders */
+  --color-border: color-mix(in oklch, var(--color-heading) 12%, transparent);
+  --color-border-strong: color-mix(in oklch, var(--color-heading) 22%, transparent);
+
+  /* Typography */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+    "Apple Color Emoji", "Segoe UI Emoji";
+
+  /* App typography roles (wired from next/font/google variables in app/layout.tsx) */
+  --font-heading: var(--font-inter), var(--font-sans);
+  --font-body: var(--font-montserrat), var(--font-sans);
+  --font-button: var(--font-lora), ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --lh-tight: 1.15;
+  --lh-body: 1.55;
+
+  /* Fluid font scale (clamp(calc()) patterns) */
+  --fs-1: clamp(calc(0.86rem + 0.1vw), calc(0.84rem + 0.18vw), 0.95rem);
+  --fs-2: clamp(calc(0.95rem + 0.12vw), calc(0.92rem + 0.22vw), 1.05rem);
+  --fs-3: clamp(calc(1.05rem + 0.18vw), calc(1.0rem + 0.32vw), 1.2rem);
+  --fs-4: clamp(calc(1.22rem + 0.28vw), calc(1.12rem + 0.5vw), 1.45rem);
+  --fs-5: clamp(calc(1.48rem + 0.45vw), calc(1.3rem + 0.8vw), 1.9rem);
+  --fs-6: clamp(calc(1.9rem + 0.9vw), calc(1.6rem + 1.4vw), 2.6rem);
+  --fs-7: clamp(calc(2.35rem + 1.4vw), calc(1.9rem + 2vw), 3.25rem);
+
+  /* Spacing scale (fluid) */
+  --space-1: clamp(0.25rem, 0.2rem + 0.3vw, 0.5rem);
+  --space-2: clamp(0.5rem, 0.4rem + 0.4vw, 0.75rem);
+  --space-3: clamp(0.75rem, 0.6rem + 0.6vw, 1rem);
+  --space-4: clamp(1rem, 0.8rem + 0.9vw, 1.5rem);
+  --space-5: clamp(1.5rem, 1.1rem + 1.2vw, 2rem);
+  --space-6: clamp(2rem, 1.5rem + 1.8vw, 3rem);
+  --space-7: clamp(3rem, 2.2rem + 2.4vw, 4.5rem);
+  --space-8: clamp(4rem, 3rem + 3vw, 6rem);
+
+  /* Radii */
+  --radius-1: 12px;
+  --radius-2: 16px;
+  --radius-3: 20px;
+  --radius-4: 999px;
+
+  /* Shadows */
+  --shadow-1: 0 1px 1px color-mix(in oklch, var(--color-heading) 10%, transparent);
+  --shadow-2: 0 10px 24px color-mix(in oklch, var(--color-heading) 12%, transparent);
+  --shadow-3: 0 18px 44px color-mix(in oklch, var(--color-heading) 16%, transparent);
+
+  /* Hero section */
+  --hero-min-h: 76svh; /* or 76vh if you insist */
+
+
+  /* Container */
+  --container-max: 1920px;
+  /* TourRadar-like: keep a small minimum gutter, scale gently, cap before it feels boxed */
+  --container-pad: clamp(1rem, 4vw, 3rem);
+
+
+  /* Focus */
+  --focus-ring-color: var(--color-brand);
+  --focus-ring: 0 0 0 2px var(--focus-ring-color);
+  --focus-ring-offset: 3px;
+
+  /* TourCard sizing knobs (single source of truth) */
+  --tourcard-w: 18rem;
+  --tourcard-h: 62vh;
+
+  /* How much of the card height the image takes (percentage of card height) */
+  --tourcard-media-h: 50%;
+
+  /* Internal spacing */
+  --tourcard-pad: 1rem;
+  --tourcard-gap: 0.35rem;
+  --tourcard-header-gap: 0.25rem;
+  --tourcard-footer-pad-top: 0.125rem;
+
+  /* Typography (card-specific, consistent everywhere) */
+  --tourcard-kicker-size: 0.75rem;
+  --tourcard-title-size: 1rem;
+  --tourcard-route-size: 0.65rem;
+  --tourcard-service-size: 0.65rem;
+
+  /* Weights (optional knobs) */
+  --tourcard-kicker-weight: 700;
+  --tourcard-title-weight: 700;
+  --tourcard-route-weight: 600;
+  --tourcard-service-weight: 650; 
+
+  /* TourCard price + CTA typography */
+  --tourcard-currency-size: 1.125rem;
+  --tourcard-currency-weight: 650;
+
+  --tourcard-price-size: 1.25rem;         /* 1245 */
+  --tourcard-price-weight: 800;
+
+  --tourcard-price-suffix-size: 0.75rem;  /* / per person */
+  --tourcard-price-suffix-weight: 400;
+
+  --tourcard-cta-size: 0.75rem;           /* View itinerary text */
+  --tourcard-cta-weight: 600;
+
+  --featured-overlay-opacity: 0.35; /* 25% overlay = 75% image */
+
+  /* Travel Confidence section */
+  --travel-section-min-h: 68svh;
+  --travel-split-h: 58svh;
+  --travel-split-radius: var(--radius-1);
+  --travel-split-border: var(--color-border);
+  --travel-split-pad: clamp(2.25rem, 4vw, 3.25rem);
+
+}
+
+/* Fallbacks for browsers without OKLCH (use hex-based tokens) */
+@supports not (color: oklch(50% 0.1 200)) {
+  :root {
+    --color-brand: var(--color-brand-hex);
+    --color-brand-2: var(--color-brand-2-hex);
+    --color-text: var(--color-text-hex);
+    --color-heading: var(--color-heading-hex);
+    --color-bg: var(--color-bg-hex);
+    --color-surface: var(--color-surface-hex);
+    --color-surface-2: var(--color-surface-2-hex);
+    --color-alt: var(--color-alt-hex);
+    --color-link: var(--color-link-hex);
+    --color-border: color-mix(in srgb, var(--color-heading) 14%, transparent);
+    --color-border-strong: color-mix(in srgb, var(--color-heading) 24%, transparent);
+    --shadow-1: 0 1px 1px rgb(0 0 0 / 0.08);
+    --shadow-2: 0 10px 24px rgb(0 0 0 / 0.12);
+    --shadow-3: 0 18px 44px rgb(0 0 0 / 0.16);
+  }
+}

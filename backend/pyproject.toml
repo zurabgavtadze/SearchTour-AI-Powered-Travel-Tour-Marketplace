@@ -1,0 +1,32 @@
+[project]
+name = "searchtour-backend"
+version = "0.1.0"
+description = "SearchTour FastAPI backend (AI assistant scaffolding only)"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.2",
+]
+
+[tool.uvicorn]
+# Placeholder for future; actual run command is documented in README.
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["app"]

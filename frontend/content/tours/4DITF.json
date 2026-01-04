@@ -1,0 +1,67 @@
+{
+  "id": "4DITF",
+  "slug": "from-italy-to-france-wine-tour",
+  "title": "Italy and France ",
+  "price_eur": "2400€",
+  "duration_days": 4,
+  "start_city": "Rome",
+  "end_city": "Paris",
+  "trip_type": "small_group",
+  "travel_style": "Food & Wine (Culinary)",
+  "age_range": "+16",
+  "service_level": "Easy",
+  "operator": "European Adventures LTD",
+  "overview": "Embark on a captivating 7-day journey through the heart of Tuscany, where art, history, and gastronomy come together in an unforgettable experience. Begin in the Renaissance city of Florence, exploring iconic masterpieces like Michelangelo’s David and strolling through its historic streets. Immerse yourself in the rolling hills of the Chianti region, with its world-renowned wines and olive oil. From Siena's medieval charm to the towering beauty of San Gimignano, each town offers a glimpse into Tuscany’s rich heritage. Continue to Montepulciano, where hands-on cooking classes and tastings of Vino Nobile await. Conclude your adventure with a scenic exploration of Val d'Orcia, home to stunning landscapes and exquisite Brunello wine. This itinerary blends culture, culinary delights, and scenic beauty, offering a true taste of Tuscany's timeless allure.\n",
+  "highlights": [
+    "Explore Florence with an expert local guide",
+    "Taste Vino Nobile on a Tuscan vineyard tour",
+    "Learn to make pici pasta in Montepulciano"
+  ],
+  "cover_image": "/media/tours/4DITF/Italy-Wine-Adventure-Tour-Cover.jpg",
+  "route_map_image": "/media/routes/cover-5DCAT.png",
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Arrive in Rome",
+      "from_city": "Rome",
+      "to_city": "Rome",
+      "description": "Welcome to Italy! Upon arrival, make your own way to your accommodation in Florence. The rest of the day is at your leisure to settle in and perhaps take an evening stroll through the historic streets. Overnight in Florence\n",
+      "image": ""
+    },
+    {
+      "day": 2,
+      "title": "Best of Tuscany ",
+      "from_city": "Rome",
+      "to_city": "Siena",
+      "description": "Today join a small group tour and discover Florence. Your Florence walking tour begins at the Accademia Gallery, where you'll skip the lines to admire Michelangelo’s iconic David. Your expert guide will explain why this statue is considered one of the greatest masterpieces ever created.\n",
+      "image": ""
+    }
+  ],
+  "included": [
+    {
+      "title": "Accommodation",
+      "description": "4* Hotels"
+    },
+    {
+      "title": "Transportation",
+      "description": "Private Van with AC"
+    },
+    {
+      "title": "Meals",
+      "description": "4 times Breakfast"
+    },
+    {
+      "title": "Guide",
+      "description": "English Speaking"
+    }
+  ],
+  "excluded": [
+    {
+      "title": "Meal",
+      "description": "Lunch and Dinner"
+    }
+  ],
+  "gallery_images": [
+    "/media/tours/4DITF/from-France-to-Germany-Tour-Cover.jpeg"
+  ]
+}

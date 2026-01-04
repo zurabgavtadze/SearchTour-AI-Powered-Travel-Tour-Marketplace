@@ -1,0 +1,74 @@
+{
+  "id": "3DFTG",
+  "slug": "france-and-germany-adventure-tour-package",
+  "title": "France and Germany Adventure",
+  "price_eur": "2580€",
+  "duration_days": 3,
+  "start_city": "Paris",
+  "end_city": "Berlin",
+  "trip_type": "large_group",
+  "travel_style": "Adventure",
+  "age_range": "+16",
+  "service_level": "Medium",
+  "operator": "Adventure Europe",
+  "overview": "The Europe Escape tour is the flagship tour that started it all! Journey to 7 top countries in Europe on this 12-day Europe trip. Discover the magic of Paris and the French countryside. Journey to the heart of the Swiss Alps and grab your chance to see the Top of Europe! Explore Pisa, Rome, Florence and Venice and experience the Italian way of life. Enjoy the beauty of Austria and Germany before exploring the vibrant streets of Amsterdam. Our Europe Escape package remains a firm favourite with our travellers!\n",
+  "highlights": [
+    "Taste local German wine and say prost in a traditional beer hall",
+    "Enjoy free days in Rome, Paris, and the Swiss Alps"
+  ],
+  "cover_image": "/media/tours/3DFTG/from-France-to-Germany-Tour-Cover.jpeg",
+  "route_map_image": "/media/routes/cover-5DCAT.png",
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Welcome to Europe",
+      "from_city": "Paris",
+      "to_city": "Paris",
+      "description": "Welcome to day one of your Europe tour! Today, meet your tour leader in Rome. Once the group is gathered, embark on the journey to Venice, a magical city built on a group of 118 small islands. In the evening, enjoy free time to explore the incredible “Floating City” on your own, try a local restaurant or bar or visit some of the city’s top sights such as St. Mark’s Square. The best way to explore Venice is to take to the canals with the optional Evening in Venice optional excursion. View Venice from a completely different perspective with a water taxi and gondola ride before enjoying an included dinner!\n",
+      "image": ""
+    },
+    {
+      "day": 2,
+      "title": "France and Germany ",
+      "from_city": "Paris",
+      "to_city": "Munich",
+      "description": "\nToday, leave Italy behind and travel north. Take in the spectacular views as the coach traverses along the scenic Brenner Pass into Austria. Arrive in Innsbruck and see some of the sights on a quick orientation tour, after which you will have some free time to visit the Swarovski Crystal store. Hop back onto the coach and head towards the capital of Bavaria, Munich. Experience an orientation tour of this historical German city, which is also the birthplace of BMW and, thanks to Oktoberfest, Adidas’ splash-resistant sneakers! And what better place to sample beer than the city that hosts the world’s most famous beer festival? Enjoy a three-course dinner at a historic local restaurant in Munich before heading to the hotel for the night.",
+      "image": ""
+    },
+    {
+      "day": 3,
+      "title": "Around Germany ",
+      "from_city": "Munich",
+      "to_city": "Humburg",
+      "description": "Leaving Germany, the journey continues into the enchanting Netherlands, the land of windmills, cheese, and clogs! Capture a photo at the iconic Riekermolen windmill for a lasting memory. Immerse yourself in the Dutch countryside, where an included demonstration unveils the artistry behind cheese and clog making. Later in the afternoon, it’s time to check into the hotel in Amsterdam. Then, look forward to an evening canal cruise. Glide along the water, delving deeper into the historical allure of the famed canalled city. After, enjoy dinner at a local restaurant with the group before an evening of free time to explore on your own.\n",
+      "image": ""
+    }
+  ],
+  "included": [
+    {
+      "title": "Accommodation",
+      "description": "All hotels all nights in 3*"
+    },
+    {
+      "title": "Transportation",
+      "description": "Minivan and Train"
+    },
+    {
+      "title": "Meals",
+      "description": "All breakfasts"
+    },
+    {
+      "title": "Guide",
+      "description": "English German and French Tourguides "
+    }
+  ],
+  "excluded": [
+    {
+      "title": "Tickets fees",
+      "description": "all train tickets, wine tastings, museums entrance fees "
+    }
+  ],
+  "gallery_images": [
+    "/media/tours/3DFTG/Georgia-views.jpeg"
+  ]
+}

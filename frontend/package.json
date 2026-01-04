@@ -1,0 +1,28 @@
+{
+  "name": "searchtour-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "clean": "node -e \"const fs=require('fs'); for (const p of ['.next','.next/cache','.turbo','node_modules/.cache']) fs.rmSync(p,{recursive:true,force:true});\"",
+    "dev": "next dev",
+    "dev:clean": "npm run -s clean && npm run -s dev",
+    "build": "next build",
+    "start": "next start",
+    "start:clean": "npm run -s clean && npm run -s build && npm run -s start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "15.5.9",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "zod": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^15.1.0",
+    "typescript": "^5.7.0"
+  }
+}

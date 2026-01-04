@@ -1,0 +1,90 @@
+/*!*********************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[5].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[5].use[3]!./app/policies/PoliciesIndex.module.css ***!
+  \*********************************************************************************************************************************************************************************************************************************************************************************/
+.PoliciesIndex_container__fmf8_ {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 20px 64px;
+}
+
+.PoliciesIndex_header__lFQ2K {
+  margin-bottom: 18px;
+}
+
+.PoliciesIndex_title__Up1I4 {
+  margin: 0 0 10px;
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.PoliciesIndex_subtitle__qUkcI {
+  margin: 0;
+  line-height: 1.6;
+  opacity: 0.85;
+  max-width: 72ch;
+}
+
+.PoliciesIndex_grid__xsODW {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-gap: 14px;
+  gap: 14px;
+}
+
+@media (max-width: 780px) {
+  .PoliciesIndex_grid__xsODW {
+    grid-template-columns: 1fr;
+  }
+}
+
+.PoliciesIndex_card__N7Sov {
+  display: block;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 16px;
+  padding: 16px 16px 14px;
+  text-decoration: none;
+  background: rgba(0, 0, 0, 0.02);
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.PoliciesIndex_card__N7Sov:hover {
+  transform: translateY(-1px);
+  border-color: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.PoliciesIndex_cardTop__woU9c {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.PoliciesIndex_cardTitle___Q5cx {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.PoliciesIndex_cardArrow__Df9CN {
+  opacity: 0.7;
+  font-size: 18px;
+}
+
+.PoliciesIndex_cardDesc__c186y {
+  margin: 0 0 10px;
+  line-height: 1.55;
+  opacity: 0.9;
+}
+
+.PoliciesIndex_cardUrl__yiRgZ {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.65;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+}
+

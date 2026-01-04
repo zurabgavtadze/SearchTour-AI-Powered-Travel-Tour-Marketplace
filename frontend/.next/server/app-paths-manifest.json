@@ -1,0 +1,9 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/page": "app/page.js",
+  "/why-travel-with-searchtour/page": "app/why-travel-with-searchtour/page.js",
+  "/trips/page": "app/trips/page.js",
+  "/policies/page": "app/policies/page.js",
+  "/policies/privacy-policy/page": "app/policies/privacy-policy/page.js",
+  "/trips/[slug]/[id]/page": "app/trips/[slug]/[id]/page.js"
+}

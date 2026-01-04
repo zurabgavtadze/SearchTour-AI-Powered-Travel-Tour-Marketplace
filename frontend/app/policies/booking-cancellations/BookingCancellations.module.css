@@ -1,0 +1,74 @@
+.page {
+  padding: clamp(1.25rem, 2vw, 2rem) 0;
+}
+
+.article {
+  max-width: 70ch;
+  margin: 0 auto;
+  display: grid;
+  gap: clamp(1rem, 2.4vw, 1.5rem);
+}
+
+.header {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.title {
+  margin: 0;
+}
+
+.meta {
+  margin: 0;
+  opacity: 0.85;
+  line-height: 1.6;
+}
+
+.intro {
+  margin: 0;
+}
+
+.notice {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+  background: color-mix(in oklab, currentColor 6%, transparent);
+}
+
+.section {
+  margin-top: clamp(0.25rem, 1vw, 0.75rem);
+}
+
+.subheading {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+  opacity: 0.9;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 520px;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+}
+
+.table thead th {
+  font-weight: 600;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}

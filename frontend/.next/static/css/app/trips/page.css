@@ -1,0 +1,244 @@
+/*!**************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[5].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[5].use[3]!./app/trips/TripsPage.module.css ***!
+  \**************************************************************************************************************************************************************************************************************************************************************************/
+.TripsPage_container__i9oV_ {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding-block: 64px;
+  padding-inline: var(--container-pad);
+  background: #F7F8FF;
+}
+
+.TripsPage_header__6R_p4 {
+  margin-bottom: 28px;
+}
+
+.TripsPage_title__giFB9 {
+  font-size: clamp(32px, 4vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+  color: #242239;
+}
+
+.TripsPage_subtitle__4QaNl {
+  margin: 0;
+  color: #444655;
+  max-width: 64ch;
+}
+
+.TripsPage_grid__2XNPH {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(228px, 85vw, 360px), 1fr));
+  grid-gap: clamp(24px, 3.2vw, 32px);
+  gap: clamp(24px, 3.2vw, 32px);
+}
+
+@media (max-width: 700px) {
+  .TripsPage_container__i9oV_ {
+    padding-block: 44px;
+    padding-inline: var(--container-pad);
+  }
+}
+
+/*!***************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[5].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[5].use[3]!./src/components/TourCard/TourCard.module.css ***!
+  \***************************************************************************************************************************************************************************************************************************************************************************************/
+.TourCard_card__Ej3ol {
+  display: grid;
+  width: var(--tourcard-w);
+  height: var(--tourcard-h);
+
+  /* image row + body row */
+  grid-template-rows: var(--tourcard-media-h) 1fr;
+
+  border-radius: 24px;
+  overflow: clip;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-2);
+}
+
+
+
+.TourCard_mediaLink__2Do39 {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.TourCard_mediaLink__2Do39:focus-visible {
+  outline-offset: 3px;
+  border-radius: 1.25rem;
+}
+
+.TourCard_imageWrapper__Oc0Ig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #f1f3ff;
+}
+
+.TourCard_cardImage__lD5wr {
+  object-fit: cover;
+}
+
+.TourCard_body__Znobk {
+  display: grid;
+  grid-gap: var(--tourcard-gap);
+  gap: var(--tourcard-gap);
+  padding: var(--tourcard-pad);
+
+}
+
+.TourCard_cardHeader__Th2Sn {
+  display: grid;
+  grid-gap: var(--tourcard-header-gap);
+  gap: var(--tourcard-header-gap);
+}
+
+.TourCard_kicker__yMxxW {
+  margin: 0;
+  font-size: var(--tourcard-kicker-size);
+  font-weight: var(--tourcard-kicker-weight);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8C93C9;
+}
+
+
+.TourCard_title__0hoCs {
+  margin: 0;
+  font-size: var(--tourcard-title-size);
+  font-weight: var(--tourcard-title-weight);
+  line-height: 1.15;
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+}
+
+
+.TourCard_titleLink__tgFj_ {
+  display: inline-block;
+  max-width: 100%;
+}
+
+
+.TourCard_titleLink__tgFj_:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  -webkit-text-decoration-color: rgba(65, 95, 182, 0.6);
+          text-decoration-color: rgba(65, 95, 182, 0.6);
+}
+
+
+.TourCard_route__qIzw2 {
+  margin: 0;
+  font-size: var(--tourcard-route-size);
+  font-weight: var(--tourcard-route-weight);
+  color: #444655;
+  line-height: 1.35;
+
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.TourCard_serviceLevel__xk2x7 {
+  margin: 0;
+  font-size: var(--tourcard-service-size);
+  font-weight: var(--tourcard-service-weight);
+  color: #415FB6;
+}
+
+.TourCard_meta__CfapM {
+  display: grid;
+}
+
+.TourCard_priceRow__bMU6O {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+  color: #242239;
+}
+
+
+.TourCard_currency__ygF42 {
+  font-size: var(--tourcard-currency-size);
+  font-weight: var(--tourcard-currency-weight);
+  color: var(--color-heading);
+}
+
+
+.TourCard_priceNumber__9T_Dy {
+  font-size: var(--tourcard-price-size);
+  font-weight: var(--tourcard-price-weight);
+  letter-spacing: -0.03em;
+}
+
+.TourCard_priceSuffix__7yKdy {
+  font-size: var(--tourcard-price-suffix-size);
+  font-weight: var(--tourcard-price-suffix-weight);
+  color: #444655;
+}
+
+.TourCard_cardFooter__SdYqq {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: var(--tourcard-footer-pad-top);
+}
+
+.TourCard_ctaButton__HjwUj {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0.45rem 0.765rem;
+  border-radius: 16px;
+
+  /* brand button */
+  background: var(--color-brand);
+  color: white;
+  border: 1px solid color-mix(in oklch, var(--color-brand) 85%, black);
+  text-decoration: none; /* <- removes underline */
+  font-weight: var(--tourcard-cta-weight);
+  font-size: var(--tourcard-cta-size); 
+  transition: filter 140ms ease, transform 140ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+.TourCard_ctaButton__HjwUj:hover {
+  /* ~50% brighter feel */
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.TourCard_ctaButton__HjwUj:active {
+  filter: brightness(1.05);
+  transform: translateY(0px);
+}
+
+/* also ensure no underline in any state */
+.TourCard_ctaButton__HjwUj:visited,
+.TourCard_ctaButton__HjwUj:hover,
+.TourCard_ctaButton__HjwUj:active,
+.TourCard_ctaButton__HjwUj:focus {
+  text-decoration: none;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .TourCard_ctaButton__HjwUj {
+    transition: none;
+  }
+}
+
+
+

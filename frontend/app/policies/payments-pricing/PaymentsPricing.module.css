@@ -1,0 +1,72 @@
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 48px 20px 64px;
+}
+
+.header {
+  margin-bottom: 18px;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.meta {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+.note {
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 18px 0 26px;
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.note p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.section {
+  margin: 18px 0 22px;
+}
+
+.sectionTitle {
+  margin: 0 0 10px;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.list {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.6;
+}
+
+.list li {
+  margin: 8px 0;
+}
+
+.inlineLink {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  margin: 26px 0 16px;
+}
+
+.contact p {
+  margin: 0;
+  line-height: 1.6;
+  opacity: 0.9;
+}

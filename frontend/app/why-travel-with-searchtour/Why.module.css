@@ -1,0 +1,152 @@
+.page {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.hero {
+  position: relative;
+  min-height: var(--why-hero-min-h);
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.heroMedia {
+  position: absolute;
+  inset: 0;
+}
+
+.heroImage {
+  object-fit: cover;
+}
+
+.heroOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in oklch, var(--color-heading) 75%, transparent),
+    color-mix(in oklch, var(--color-heading) 30%, transparent)
+  );
+}
+
+.heroInner {
+  position: relative;
+  padding-block: clamp(2.25rem, 5vw, 4.5rem);
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+
+.heroText {
+  max-width: 58rem;
+  display: grid;
+  gap: clamp(0.5rem, 1vw, 0.75rem);
+  color: color-mix(in oklch, white 92%, var(--color-heading));
+}
+
+.heroText h1 {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  line-height: var(--lh-tight);
+  color: white;
+}
+
+.heroText h2 {
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  line-height: var(--lh-tight);
+  color: color-mix(in oklch, white 92%, transparent);
+}
+
+.heroText p {
+  font-family: var(--font-body);
+  font-size: var(--fs-3);
+  line-height: var(--lh-body);
+  margin: 0;
+}
+
+.body {
+  padding-block: clamp(2rem, 5vw, 4rem);
+  display: grid;
+  gap: clamp(1.75rem, 4vw, 3rem);
+}
+
+.section {
+  display: grid;
+  gap: clamp(0.75rem, 1.6vw, 1.25rem);
+  max-width: 70rem;
+}
+
+.section h3,
+.section h4,
+.section h5 {
+  font-family: var(--font-heading);
+  color: var(--color-heading);
+  line-height: var(--lh-tight);
+  margin: 0;
+}
+
+.section h3 {
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+}
+
+.section h4 {
+  font-size: clamp(1.2rem, 2.1vw, 1.6rem);
+}
+
+.section h5 {
+  font-size: clamp(1.05rem, 1.9vw, 1.35rem);
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.section p {
+  font-family: var(--font-body);
+  font-size: var(--fs-3);
+  line-height: var(--lh-body);
+  margin: 0;
+  max-width: 66ch;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: clamp(0.9rem, 2vw, 1.25rem);
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  padding: clamp(1rem, 2vw, 1.35rem);
+  box-shadow: var(--shadow-1);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.card h6 {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  line-height: var(--lh-tight);
+  margin: 0;
+  color: var(--color-heading);
+}
+
+.card p {
+  font-size: var(--fs-2);
+  max-width: none;
+}
+
+.imageBlock {
+  margin-top: clamp(0.25rem, 1vw, 0.75rem);
+}
+
+.sectionImage {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-1);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-2);
+  object-fit: cover;
+}

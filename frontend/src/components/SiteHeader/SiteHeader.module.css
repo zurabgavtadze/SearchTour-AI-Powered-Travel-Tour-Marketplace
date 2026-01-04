@@ -1,0 +1,132 @@
+/* Shared site header (used on all non-dashboard pages) */
+
+.container {
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--container-pad);
+}
+
+.siteHeader {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  padding-block: clamp(0.75rem, 1.4vw, 1rem);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+}
+
+.logoLink {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  border-radius: 0.75rem;
+  height: clamp(2.35rem, 2vw + 1.9rem, 3rem);
+  width: clamp(10.5rem, 10vw + 8rem, 14rem);
+  overflow: hidden;
+
+}
+
+.logoLink :global(img) {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+}
+
+.logoLink:focus-visible {
+  outline: 2px solid #0f172a;
+  outline-offset: 3px;
+}
+
+.nav {
+  display: none;
+  gap: clamp(0.75rem, 1.8vw, 1.4rem);
+  align-items: center;
+  justify-content: center;
+}
+
+.navLink {
+  color: #0f172a;
+  text-decoration: none;
+  font-size: clamp(0.95rem, 0.4vw + 0.9rem, 1.05rem);
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.75rem;
+}
+
+.navLink:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.navLink:focus-visible {
+  outline: 2px solid #0f172a;
+  outline-offset: 3px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.5rem, 1.2vw, 0.9rem);
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+}
+
+.iconButton:hover {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.18);
+}
+
+.iconButton:focus-visible {
+  outline: 2px solid #0f172a;
+  outline-offset: 3px;
+}
+
+.assistantCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 0.9rem;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 650;
+  font-size: clamp(0.95rem, 0.35vw + 0.9rem, 1.05rem);
+  border: 1px solid rgba(15, 23, 42, 0.2);
+}
+
+.assistantCta:hover {
+  filter: brightness(1.05);
+}
+
+.assistantCta:focus-visible {
+  outline: 2px solid #0f172a;
+  outline-offset: 3px;
+}
+
+@media (min-width: 860px) {
+  .nav {
+    display: flex;
+  }
+}

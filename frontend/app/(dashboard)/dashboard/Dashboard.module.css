@@ -1,0 +1,101 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.sidebar {
+  border-right: 1px solid var(--color-border);
+  padding: var(--space-4);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: color-mix(in oklch, var(--color-surface) 80%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.brand {
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  margin-bottom: 14px;
+}
+
+.note {
+  font-size: 12px;
+  color: color-mix(in oklch, var(--color-text) 78%, transparent);
+  background: color-mix(in oklch, var(--color-surface) 88%, transparent);
+  border: 1px solid var(--color-border);
+  padding: var(--space-3);
+  border-radius: var(--radius-2);
+  line-height: 1.35;
+  margin-bottom: 16px;
+}
+
+.nav {
+  display: grid;
+  gap: 8px;
+}
+
+.navButton {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-2);
+  border: 1px solid var(--color-border);
+  background: color-mix(in oklch, var(--color-surface) 92%, transparent);
+  color: inherit;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.navButton:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.navButtonActive {
+  background: color-mix(in oklch, var(--color-brand) 16%, var(--color-surface));
+  border-color: color-mix(in oklch, var(--color-brand) 35%, var(--color-border));
+}
+
+.main {
+  padding: var(--space-5);
+  background: transparent;
+}
+
+.panel {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.h1 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.subtitle {
+  margin: 0;
+  color: color-mix(in oklch, var(--color-text) 76%, transparent);
+  font-size: 13px;
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-2);
+}
+
+.placeholder {
+  color: color-mix(in oklch, var(--color-text) 80%, transparent);
+  line-height: 1.5;
+}
