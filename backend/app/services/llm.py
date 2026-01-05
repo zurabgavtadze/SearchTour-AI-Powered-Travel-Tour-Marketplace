@@ -10,7 +10,8 @@ from app.settings import Settings
 
 # RetrievedChunk is your RAG output type.
 # Assumption: you defined this in schemas/chat.py (recommended).
-from app.schemas.chat import RetrievedChunk
+from app.services.rag_retrieve import RetrievedChunk
+
 
 try:
     # LangChain core (prompt + message primitives)
@@ -269,3 +270,56 @@ def generate_answer_with_usage(
         usage = LLMUsage()
 
     return (msg.content or "").strip(), usage
+
+
+class LLMError(RuntimeError):
+    """Raised when LLM generation fails."""
+
+
+def fallback_answer(
+    *,
+    question: str,
+    tool_results: Mapping[str, Any] | None = None,
+    retrieved_chunks: Sequence[RetrievedChunk] | None = None,
+) -> str:
+    """
+    Deterministic fallback when LLM is disabled or errors.
+    Uses tool_results only (structured truth). No hallucination.
+    """
+    tool_results = tool_results or {}
+
+    ts = tool_results.get("tour_search") or {}
+    items = ts.get("items") or []
+    destination = ts.get("destination")
+
+    if items:
+        lines: list[str] = []
+        if destination:
+            lines.append(f"Here are tours matching **{destination}**:")
+        else:
+            lines.append("Here are some tours I found:")
+
+        for t in items[:5]:
+            title = t.get("title") or t.get("id") or "Tour"
+            price = t.get("price_per_person")
+            cur = (t.get("currency") or "").strip()
+            dur = t.get("duration_days")
+
+            meta: list[str] = []
+            if price is not None:
+                meta.append(f"{price} {cur}".strip())
+            if dur:
+                meta.append(f"{dur} days")
+
+            meta_str = f" — ({', '.join(meta)})" if meta else ""
+            lines.append(f"- {title}{meta_str}")
+
+        if len(items) > 5:
+            lines.append(f"- …and {len(items) - 5} more")
+
+        return "\n".join(lines)
+
+    if destination:
+        return f"I couldn't find any tours for **{destination}** in our current catalog."
+    return "I couldn't find matching tours in our current catalog. Try another destination or ask about pricing/refunds."
+

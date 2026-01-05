@@ -9,7 +9,7 @@ from typing import Any, Final, Mapping, Sequence
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-from app.schemas.chat import ChatRequest, ChatResponse
+from app.schemas.chat import ChatRequest, ChatResponse, ChatContext, ChatMeta, ToolResult, ToolResultStatus, ToolName
 from app.settings import Settings, get_settings
 from app.services import citations as citations_svc
 from app.services import llm as llm_svc
@@ -127,9 +127,12 @@ class ChatPipeline:
             raise HTTPException(status_code=500, detail="Tool execution failed.") from exc
         t_tools1 = _now_ms()
 
-        tool_results_typed: Mapping[str, Any] = (
-            tool_results if isinstance(tool_results, Mapping) else {"result": tool_results}
-        )
+        if not isinstance(tool_results, Mapping):
+            logger.warning("request_id=%s tools_returned_non_mapping type=%s", ctx.request_id, type(tool_results))
+            tool_results_typed: Mapping[str, Any] = {}
+        else:
+            tool_results_typed = tool_results
+
 
         # 3) RAG (soft fail)
         retrieved_chunks: Sequence[Any] = ()
@@ -160,12 +163,16 @@ class ChatPipeline:
         if getattr(self.settings, "enable_llm", False):
             LLMError = getattr(llm_svc, "LLMError", Exception)
             try:
+                prompt = llm_svc.build_prompt(
+                    settings=self.settings,
+                    question=question,
+                    retrieved_chunks=retrieved_chunks,
+                    tool_results=tool_results_typed,
+                )
                 answer = await _maybe_await(
                     llm_svc.generate_answer(
-                        question=question,
-                        retrieved_chunks=retrieved_chunks,
-                        tool_results=tool_results_typed,
                         settings=self.settings,
+                        prompt=prompt,
                     )
                 )
             except LLMError as exc:
@@ -200,12 +207,37 @@ class ChatPipeline:
             len(retrieved_chunks),
         )
 
+        tools: list[ToolResult] = []
+        for name, output in tool_results_typed.items():
+            try:
+                tool_name = ToolName(name)
+            except ValueError:
+                logger.warning("request_id=%s unknown_tool_name=%r", ctx.request_id, name)
+                continue
+
+            tools.append(
+                ToolResult(
+                    name=tool_name,
+                    status=ToolResultStatus.ok,
+                    output=output if isinstance(output, dict) else {"value": output},
+                    error=None,
+                )
+            )
+
+
+        meta = ChatMeta(
+            request_id=ctx.request_id,
+            retrieved_chunks=len(retrieved_chunks),
+            model=getattr(self.settings, "chat_model", None),
+        )
+
         return ChatResponse(
             answer=answer,
             citations=citations,
-            tool_results=dict(tool_results_typed),
-            request_id=ctx.request_id,
+            tools=tools,
+            meta=meta,
         )
+
 
 
 def get_pipeline(settings: Settings = Depends(get_settings)) -> ChatPipeline:
@@ -226,4 +258,10 @@ async def chat(
 ) -> ChatResponse:
     ctx = _build_request_context(request)
     response.headers[X_REQUEST_ID] = ctx.request_id
+    # ---- bridge frontend fields into context (Single Source of Truth: context drives tools/RAG) ----
+    if req.context is None:
+        req.context = ChatContext(tour_id=req.tour_id)
+    elif req.context.tour_id is None and req.tour_id is not None:
+        req.context.tour_id = req.tour_id
+
     return await pipeline.run(req, ctx=ctx)

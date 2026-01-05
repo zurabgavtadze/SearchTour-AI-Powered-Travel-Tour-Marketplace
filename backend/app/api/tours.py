@@ -9,20 +9,15 @@ from typing import Final, Literal, Sequence
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
+from app.observability.rate_limit import rate_limit_read
 from app.schemas.tour import Tour
-from app.settings import Settings, get_settings
 from app.services import sources as sources_svc
+from app.settings import Settings, get_settings
 
 logger = logging.getLogger("searchtour.api.tours")
 router = APIRouter(tags=["tours"])
 
 X_REQUEST_ID: Final[str] = "x-request-id"
-
-try:
-    from app.observability.rate_limit import rate_limit_read  # type: ignore
-except Exception:  # pragma: no cover
-    async def rate_limit_read() -> None:
-        return None
 
 
 @dataclass(frozen=True, slots=True)

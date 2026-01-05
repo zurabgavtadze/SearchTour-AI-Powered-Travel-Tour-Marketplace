@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
@@ -8,6 +10,9 @@ from typing import Any, Iterable, Mapping
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
 from app.schemas.tour import Tour, TourFilter
+from app.services.geo import GeoResolver
+
+logger = logging.getLogger("searchtour.tools")
 
 
 # -----------------------------
@@ -247,11 +252,12 @@ class ToolsService:
     def tour_search(self, flt: TourFilter) -> list[Tour]:
         """
         Deterministic filtering over Tour objects.
-        This prevents hallucinated tours: output is always subset of structured data.
+        Output is always subset of structured data.
+        Compatible with app.schemas.tour.TourFilter.
         """
         tours = list(self._tours_by_id.values())
 
-        # Field filters (exact-ish, deterministic)
+        # ---- Field filters (deterministic) ----
         if flt.destination:
             want = flt.destination.casefold()
             tours = [t for t in tours if any(d.casefold() == want for d in t.destinations)]
@@ -262,7 +268,7 @@ class ToolsService:
 
         if flt.travel_style:
             want = flt.travel_style.casefold()
-            tours = [t for t in tours if (t.travel_style or "").casefold() == want]
+            tours = [t for t in tours if any((s or "").casefold() == want for s in (t.travel_style or []))]
 
         if flt.min_price is not None:
             mp = _to_decimal(flt.min_price)
@@ -272,17 +278,9 @@ class ToolsService:
             mp = _to_decimal(flt.max_price)
             tours = [t for t in tours if _to_decimal(t.price_per_person) <= mp]
 
-        if flt.max_duration_days is not None:
-            md = int(flt.max_duration_days)
-            tours = [t for t in tours if t.duration_days <= md]
-
-        if flt.language:
-            want = flt.language.casefold()
-            tours = [t for t in tours if (t.language or "").casefold() == want]
-
-        # Optional query ranking (deterministic + small)
-        if flt.query:
-            q_tokens = _tokenize(flt.query)
+        # ---- Optional q ranking (deterministic) ----
+        if flt.q:
+            q_tokens = _tokenize(flt.q)
 
             def score(t: Tour) -> int:
                 hay = " ".join(
@@ -290,7 +288,7 @@ class ToolsService:
                         t.title,
                         " ".join(t.destinations),
                         t.trip_type or "",
-                        t.travel_style or "",
+                        " ".join(t.travel_style or []),
                         " ".join(t.tags or []),
                     ]
                 )
@@ -299,17 +297,17 @@ class ToolsService:
 
             tours.sort(key=score, reverse=True)
 
-        # Sorting (deterministic)
+        # ---- Sorting ----
         if flt.sort == "price_asc":
             tours.sort(key=lambda t: _to_decimal(t.price_per_person))
         elif flt.sort == "price_desc":
             tours.sort(key=lambda t: _to_decimal(t.price_per_person), reverse=True)
-        elif flt.sort == "duration_asc":
-            tours.sort(key=lambda t: int(t.duration_days))
-        elif flt.sort == "duration_desc":
-            tours.sort(key=lambda t: int(t.duration_days), reverse=True)
+        elif flt.sort == "name_asc":
+            tours.sort(key=lambda t: (t.title or "").casefold())
+        elif flt.sort == "name_desc":
+            tours.sort(key=lambda t: (t.title or "").casefold(), reverse=True)
 
-        # Pagination
+        # ---- Pagination ----
         offset = int(flt.offset or 0)
         limit = int(flt.limit or 50)
         limit = max(1, min(limit, 200))
@@ -318,7 +316,128 @@ class ToolsService:
 
 
 def _tokenize(text: str) -> set[str]:
-    # Small deterministic tokenizer; good enough for “search vibe” without ML.
-    # Keeps tools pure & stable (RAG handles semantic similarity later).
     cleaned = "".join(ch.lower() if ch.isalnum() else " " for ch in text)
     return {tok for tok in cleaned.split() if len(tok) >= 2}
+
+
+# -----------------------------
+# Orchestrator used by /chat
+# -----------------------------
+def _guess_destination(question: str) -> str | None:
+    q = (question or "").strip()
+    if not q:
+        return None
+
+    m = re.search(r"\bto\s+([A-Z][a-zA-Z\-]+)\b", q)
+    if m:
+        return m.group(1)
+
+    m = re.search(r"\b([A-Z][a-zA-Z\-]+)\s+tours?\b", q)
+    if m:
+        return m.group(1)
+
+    return None
+
+
+async def run_tools(
+    *,
+    question: str,
+    context: Any = None,
+    tour_repo: Any,
+    settings: Any = None,
+) -> dict[str, Any]:
+    """
+    Deterministic adapter between chat pipeline and ToolsService.
+
+    - Uses GeoResolver to map tour cities -> countries.
+    - If user asks for a country (e.g. "Georgia"), we match tours that include
+      ANY city located in that country.
+    - Otherwise falls back to city matching.
+    """
+    tours: list[Tour] = list(tour_repo.all())
+    svc = ToolsService(tours)
+
+    destination = _guess_destination(question)
+
+    # 1) Base results from deterministic search (NO destination filter here)
+    base_flt = TourFilter(
+        destination=None,   # IMPORTANT: don't treat "Georgia" as a city
+        q=question,
+        limit=10,
+        offset=0,
+        sort="price_asc",
+    )
+    base_results = svc.tour_search(base_flt)
+
+    matched_tour_ids: set[str] = set()
+    matched_cities_by_tour_id: dict[str, list[str]] = {}
+
+    # Request-local cache so we don't call Mapbox repeatedly for the same city
+    city_country_cache: dict[str, str | None] = {}
+
+    geo: GeoResolver | None = None
+    if destination and settings is not None:
+        try:
+            geo = GeoResolver(settings)
+        except Exception as exc:
+            logger.warning("geo_init_failed err=%r", exc)
+            geo = None
+
+    # 2) Country match mode (only if geo available + destination extracted)
+    if destination and geo is not None:
+        for t in base_results:
+            for city in t.destinations:
+                if city in city_country_cache:
+                    country = city_country_cache[city]
+                else:
+                    try:
+                        country = geo.city_to_country(city)
+                    except Exception as exc:
+                        logger.debug("geo_city_to_country_failed city=%s err=%r", city, exc)
+                        city_country_cache[city] = None
+                        continue
+                    city_country_cache[city] = country
+
+                if country and country.casefold() == destination.casefold():
+                    matched_tour_ids.add(t.id)
+                    matched_cities_by_tour_id.setdefault(t.id, []).append(city)
+
+    # 3) Final results selection
+    if destination and matched_tour_ids:
+        results = [t for t in base_results if t.id in matched_tour_ids]
+        match_mode = "country"
+    elif destination:
+        # fallback: maybe destination is a city like "Tbilisi"
+        city_flt = TourFilter(
+            destination=destination,
+            q=question,
+            limit=10,
+            offset=0,
+            sort="price_asc",
+        )
+        results = svc.tour_search(city_flt)
+        match_mode = "city"
+    else:
+        results = base_results
+        match_mode = "none"
+
+    return {
+        "tour_search": {
+            "destination": destination,
+            "match_mode": match_mode,
+            "matched_cities_by_tour_id": matched_cities_by_tour_id,
+            "count": len(results),
+            "items": [
+                {
+                    "id": t.id,
+                    "title": t.title,
+                    "slug": t.slug,
+                    "destinations": t.destinations,
+                    "price_per_person": t.price_per_person,
+                    "currency": t.currency,
+                    "duration_days": t.duration_days,
+                }
+                for t in results
+            ],
+        }
+    }

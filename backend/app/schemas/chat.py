@@ -45,22 +45,41 @@ class ChatContext(BaseModel):
 
 
 # ----------------------------- Request -----------------------------
+class Role(str, Enum):
+    user = "user"
+    assistant = "assistant"
+
+
+class ChatHistoryItem(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    role: Role
+    content: str = Field(min_length=1, max_length=8000)
+
 
 class ChatRequest(BaseModel):
     """
     Input contract for POST /chat.
 
-    - question: user message
-    - context: frontend-provided hints (optional)
-    - conversation_id: optional stable id for threading (frontend-generated)
-    - message_id: optional idempotency handle (frontend-generated)
+    Frontend sends:
+    - question
+    - session_id
+    - tour_id
+    - history
+    We keep your existing context + conversation/message ids.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     question: str = Field(min_length=1, max_length=2000)
-    context: ChatContext | None = None
 
+    # Frontend fields (MUST exist to avoid 422)
+    session_id: str | None = Field(default=None, min_length=1, max_length=128)
+    tour_id: str | None = Field(default=None, min_length=1, max_length=128)
+    history: list[ChatHistoryItem] = Field(default_factory=list)
+
+    # Existing fields you already had
+    context: ChatContext | None = None
     conversation_id: str | None = Field(default=None, min_length=1, max_length=64)
     message_id: str | None = Field(default=None, min_length=1, max_length=64)
 

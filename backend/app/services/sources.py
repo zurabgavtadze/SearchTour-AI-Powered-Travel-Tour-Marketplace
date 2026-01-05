@@ -1,11 +1,15 @@
+# app/services/sources.py
 from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Protocol, Sequence
+from typing import Any, Mapping, Protocol, Sequence
+
+from pydantic import ValidationError
 
 from app.schemas.tour import Tour
 from app.settings import Settings
@@ -13,138 +17,157 @@ from app.settings import Settings
 logger = logging.getLogger("searchtour.sources")
 
 
-@dataclass(frozen=True, slots=True)
-class NarrativeDocument:
-    """
-    Canonical narrative document for RAG ingestion.
-
-    - `text` is the raw content.
-    - `metadata` becomes vector-store metadata.
-    """
-    doc_id: str
-    title: str
-    path: Path
-    text: str
-    metadata: Mapping[str, Any]
-
-
 class TourRepository(Protocol):
     def all(self) -> Sequence[Tour]: ...
     def get(self, tour_id: str) -> Tour | None: ...
 
 
-class JsonTourRepository:
-    """
-    Tours JSON repo with auto-reload on file change (mtime).
-    """
+_PRICE_RE = re.compile(r"([\d.,]+)")
 
-    def __init__(self, path: Path) -> None:
-        self._path = path
-        self._mtime: float | None = None
-        self._items: list[Tour] = []
-        self._by_id: dict[str, Tour] = {}
+
+def _parse_price(value: Any) -> float | None:
+    """
+    Accepts:
+      - 1245
+      - 1245.0
+      - "1245"
+      - "1,245€"
+      - "1245€"
+    Returns float or None.
+    """
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        m = _PRICE_RE.search(value)
+        if not m:
+            return None
+        num = m.group(1).replace(",", "")
+        try:
+            return float(num)
+        except ValueError:
+            return None
+    return None
+
+
+def _normalize_tour_payload(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """
+    Adapter layer: convert frontend JSON shape -> backend Tour schema shape.
+
+    Goal:
+    - Keep Tour model strict (can remain extra='forbid')
+    - Only emit keys that Tour actually supports (we filter by Tour.model_fields)
+    - Convert known mismatches (price_eur -> price_per_person, etc.)
+    """
+    data: dict[str, Any] = dict(raw)
+
+    # 1) price mapping: your JSON has price_eur like "1245€"
+    if "price_per_person" not in data:
+        if "price_eur" in data:
+            parsed = _parse_price(data.get("price_eur"))
+            if parsed is not None:
+                data["price_per_person"] = parsed
+
+    # 2) destinations fallback:
+    # If Tour expects "destinations" list, but JSON has start_city/end_city.
+    # We'll create a destinations list when missing.
+    if "destinations" not in data:
+        start = data.get("start_city")
+        end = data.get("end_city")
+        dests: list[str] = []
+        if isinstance(start, str) and start.strip():
+            dests.append(start.strip())
+        if isinstance(end, str) and end.strip() and end.strip() not in dests:
+            dests.append(end.strip())
+        if dests:
+            data["destinations"] = dests
+
+    # 3) name/title compatibility:
+    # Some datasets use "title" while your backend uses "name" (or vice versa).
+    # We map only if missing; harmless if Tour doesn't have that field (filtered later).
+    if "name" not in data and "title" in data and isinstance(data["title"], str):
+        data["name"] = data["title"]
+
+    # 4) Filter ONLY fields that Tour schema allows.
+    # This is the key step that prevents "extra_forbidden" explosions.
+    allowed = set(Tour.model_fields.keys())
+    filtered = {k: v for k, v in data.items() if k in allowed}
+
+    return filtered
+
+
+@dataclass(slots=True)
+class JsonDirTourRepository:
+    """
+    Tours repository that loads one Tour per JSON file:
+
+      settings.tours_json_dir/
+        <id>.json
+        <id>.json
+        ...
+
+    Cached in-memory per process. Reload requires server restart.
+    """
+    tours_dir: Path
+    _loaded: bool = False
+    _items: list[Tour] | None = None
+    _by_id: dict[str, Tour] | None = None
 
     def _load_if_needed(self) -> None:
-        try:
-            stat = self._path.stat()
-        except FileNotFoundError:
-            logger.warning("tours_json_missing path=%s", self._path)
-            self._mtime = None
+        if self._loaded:
+            return
+
+        if not self.tours_dir.exists():
+            logger.warning("tours_dir_missing dir=%s", self.tours_dir)
             self._items = []
             self._by_id = {}
+            self._loaded = True
             return
 
-        if self._mtime is not None and stat.st_mtime == self._mtime:
-            return
-
-        raw = json.loads(self._path.read_text(encoding="utf-8"))
-
-        if isinstance(raw, dict) and isinstance(raw.get("tours"), list):
-            items = raw["tours"]
-        elif isinstance(raw, list):
-            items = raw
-        else:
-            raise ValueError("Unexpected tours JSON format (expected list or {tours: [...]})")
+        if not self.tours_dir.is_dir():
+            raise NotADirectoryError(f"tours_json_dir must be a directory: {self.tours_dir}")
 
         tours: list[Tour] = []
         by_id: dict[str, Tour] = {}
 
-        for obj in items:
-            if not isinstance(obj, dict):
-                continue
-            tour = Tour.model_validate(obj)
-            tours.append(tour)
-            by_id[tour.id] = tour
+        for p in sorted(self.tours_dir.glob("*.json")):
+            try:
+                raw_obj = json.loads(p.read_text(encoding="utf-8"))
+                if not isinstance(raw_obj, dict):
+                    raise ValueError("tour json must be an object")
 
-        self._mtime = stat.st_mtime
+                payload = _normalize_tour_payload(raw_obj)
+                tour = Tour.model_validate(payload)
+
+                tours.append(tour)
+                by_id[tour.id] = tour
+
+            except ValidationError as exc:
+                # validation errors are expected during migration; keep log readable
+                logger.warning("tour_file_invalid path=%s validation_errors=%s", p, exc.errors())
+            except Exception as exc:
+                logger.warning("tour_file_invalid path=%s err=%r", p, exc)
+
         self._items = tours
         self._by_id = by_id
-        logger.info("tours_loaded count=%d path=%s", len(tours), self._path)
+        self._loaded = True
+        logger.info("tours_loaded count=%d dir=%s", len(tours), self.tours_dir)
 
     def all(self) -> Sequence[Tour]:
         self._load_if_needed()
-        return list(self._items)
+        return list(self._items or [])
 
     def get(self, tour_id: str) -> Tour | None:
         self._load_if_needed()
-        return self._by_id.get(tour_id)
+        return (self._by_id or {}).get(tour_id)
 
 
 @lru_cache(maxsize=8)
-def _repo_for_path(path_str: str) -> JsonTourRepository:
-    return JsonTourRepository(Path(path_str).expanduser())
+def _repo_for_dir(dir_str: str) -> JsonDirTourRepository:
+    return JsonDirTourRepository(Path(dir_str).expanduser())
 
 
 async def get_tour_repo(settings: Settings) -> TourRepository:
-    # async wrapper so your endpoints can `await` it
-    return _repo_for_path(str(settings.tours_json_path))
-
-
-def load_tours(settings: Settings) -> Sequence[Tour]:
-    return _repo_for_path(str(settings.tours_json_path)).all()
-
-
-def _iter_doc_files(docs_dir: Path) -> Iterable[Path]:
-    exts = {".md", ".txt"}
-    if not docs_dir.exists():
-        return []
-    return (p for p in docs_dir.rglob("*") if p.is_file() and p.suffix.lower() in exts)
-
-
-def load_documents(settings: Settings) -> list[NarrativeDocument]:
-    """
-    Loads narrative docs from settings.docs_dir with simple conventions:
-      docs/policies/*.md -> doc_type="policy"
-      docs/why*.md       -> doc_type="guide"
-      docs/tours/<id>.*  -> doc_type="tour", tour_id=<id>
-    """
-    docs_dir = Path(settings.docs_dir).expanduser()
-    out: list[NarrativeDocument] = []
-
-    for path in _iter_doc_files(docs_dir):
-        rel = path.relative_to(docs_dir)
-        text = path.read_text(encoding="utf-8")
-
-        doc_type = "doc"
-        tour_id: str | None = None
-
-        parts = rel.parts
-        if parts and parts[0].lower() == "policies":
-            doc_type = "policy"
-        elif parts and parts[0].lower() == "tours" and len(parts) >= 2:
-            doc_type = "tour"
-            tour_id = Path(parts[1]).stem
-        elif rel.name.lower().startswith("why"):
-            doc_type = "guide"
-
-        doc_id = str(rel).replace("\\", "/")
-        title = path.stem.replace("-", " ").strip() or doc_id
-
-        meta: dict[str, Any] = {"doc_type": doc_type, "path": doc_id, "title": title}
-        if tour_id:
-            meta["tour_id"] = tour_id
-
-        out.append(NarrativeDocument(doc_id=doc_id, title=title, path=path, text=text, metadata=meta))
-
-    logger.info("documents_loaded count=%d dir=%s", len(out), docs_dir)
-    return out
+    # async wrapper so API endpoints can `await` it
+    return _repo_for_dir(str(settings.tours_json_dir))

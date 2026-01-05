@@ -4,7 +4,8 @@ import re
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
-from app.schemas.chat import Citation, RetrievedChunk
+from app.schemas.chat import Citation
+from app.services.rag_retrieve import RetrievedChunk
 
 # Matches inline citations like: [policy_cancel_2] or [tour:paris_family_1]
 # Also matches tool citations like: [tool:price_quote] (we ignore tool markers here)
