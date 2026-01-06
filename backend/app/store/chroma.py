@@ -1,8 +1,11 @@
+# app/store/chroma.py
 from __future__ import annotations
 
 import shutil
 from pathlib import Path
 from typing import Any, NoReturn
+
+from pydantic import SecretStr
 
 from app.settings import Settings
 
@@ -15,16 +18,24 @@ def _require(dep: str, exc: Exception) -> NoReturn:
     msg = (
         f"Missing optional dependency '{dep}'. Install it to enable RAG.\n"
         "Example:\n"
-        "  python -m pip install chromadb langchain langchain-openai langchain-chroma\n"
+        '  python -m pip install "chromadb" "langchain-chroma" "langchain-openai" "langchain-core"\n'
     )
     raise VectorStoreImportError(msg) from exc
+
+
+def _secret_value(v: SecretStr | str | None) -> str | None:
+    if v is None:
+        return None
+    if isinstance(v, SecretStr):
+        return v.get_secret_value()
+    return str(v)
 
 
 def get_vectorstore(settings: Settings) -> Any:
     """
     Returns a persistent Chroma vector store wrapped by LangChain.
 
-    (Server can still start without these deps; only RAG features need them.)
+    Server can still start without these deps; only RAG features need them.
     """
     try:
         from langchain_chroma import Chroma  # type: ignore
@@ -42,11 +53,15 @@ def get_vectorstore(settings: Settings) -> Any:
     persist_dir = Path(settings.chroma_dir).expanduser()
     persist_dir.mkdir(parents=True, exist_ok=True)
 
+    api_key = _secret_value(settings.openai_api_key)
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY is not set (required for embeddings).")
+
     embeddings = OpenAIEmbeddings(
         model=settings.embedding_model,
-        api_key=settings.openai_api_key,
+        api_key=api_key,
         base_url=settings.openai_base_url,
-        timeout=float(getattr(settings.llm, "timeout_s", 30.0)),
+        timeout=30.0,
     )
 
     return Chroma(
@@ -59,10 +74,10 @@ def get_vectorstore(settings: Settings) -> Any:
 def reset_store(settings: Settings) -> None:
     """
     Deletes persisted Chroma directory (dev only).
-    Guarded by RAG__ALLOW_RESET=true.
+    Guarded by RAG_ALLOW_RESET=true.
     """
-    if not getattr(settings.rag, "allow_reset", False):
-        raise RuntimeError("Refusing to reset Chroma. Set RAG__ALLOW_RESET=true to allow.")
+    if not bool(settings.rag_allow_reset):
+        raise RuntimeError("Refusing to reset Chroma. Set RAG_ALLOW_RESET=true to allow.")
 
     persist_dir = Path(settings.chroma_dir).expanduser()
     if persist_dir.exists():

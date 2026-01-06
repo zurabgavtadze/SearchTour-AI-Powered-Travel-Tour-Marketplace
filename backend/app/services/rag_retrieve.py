@@ -37,21 +37,6 @@ class VectorStore(SupportsRetriever, SupportsSimilaritySearch, Protocol):
 
 
 # ---- Public models ----
-class RetrievalConfig(BaseModel):
-    top_k: int = Field(default=6, ge=1, le=25)
-    # If the vectorstore supports scores, you can use this later.
-    min_relevance: float | None = Field(default=None, ge=0.0, le=1.0)
-
-    # Optional: ensure we don’t return tiny useless chunks.
-    min_chunk_chars: int = Field(default=120, ge=0, le=5000)
-
-    # If True, we’ll broaden filters when strict filters produce nothing.
-    allow_fallback: bool = True
-
-    # When we have multiple doc_types (tour + policy + guide), distribute budget.
-    per_doc_type_k: int = Field(default=3, ge=1, le=15)
-
-
 class RetrievedChunk(BaseModel):
     """
     What downstream code needs:
@@ -70,6 +55,29 @@ class RetrievedChunk(BaseModel):
     def doc_id(self) -> str | None:
         v = self.metadata.get("doc_id")
         return str(v) if v is not None else None
+
+    @property
+    def source_id(self) -> str:
+        """
+        Stable citation id.
+        Prefer chunk_id; fallback to doc_id; fallback to hash(text).
+        """
+        if self.chunk_id:
+            return self.chunk_id
+        if self.doc_id:
+            return self.doc_id
+        return f"chunk::{hash(self.text)}"
+
+    @property
+    def title(self) -> str | None:
+        v = self.metadata.get("title")
+        return str(v) if v else None
+
+    @property
+    def url_or_path(self) -> str | None:
+        v = self.metadata.get("path") or self.metadata.get("url")
+        return str(v) if v else None
+
 
 
 # ---- “Advanced RAG” (lightweight) query → filter heuristics ----

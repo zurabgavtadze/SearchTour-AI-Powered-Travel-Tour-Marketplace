@@ -4,6 +4,7 @@ import inspect
 import logging
 import time
 import uuid
+import re
 from dataclasses import dataclass
 from typing import Any, Final, Mapping, Sequence
 
@@ -21,6 +22,11 @@ logger = logging.getLogger("searchtour.api.chat")
 router = APIRouter(tags=["chat"])
 
 X_REQUEST_ID: Final[str] = "x-request-id"
+
+_POLICY_RE = re.compile(r"\b(policy|cancellation|refund|terms|privacy)\b", re.I)
+
+def is_policy_question(q: str) -> bool:
+    return bool(_POLICY_RE.search(q))
 
 
 # ---- Optional dependency: rate limiting (chat should not hard-break early on) ----
@@ -139,27 +145,24 @@ class ChatPipeline:
         t_rag0 = _now_ms()
         if getattr(self.settings, "enable_rag", False):
             try:
-                retrieved_chunks = await _maybe_await(
-                    rag_svc.retrieve(
-                        query=question,
-                        context=req.context,
-                        settings=self.settings,
-                    )
+                from app.store import chroma as chroma_store
+
+                vectorstore = chroma_store.get_vectorstore(self.settings)
+                retrieved_chunks = rag_svc.retrieve(
+                    query=question,
+                    context=req.context,
+                    vectorstore=vectorstore,
                 )
             except Exception as exc:
                 logger.warning("request_id=%s rag_failed err=%r", ctx.request_id, exc)
                 retrieved_chunks = ()
         t_rag1 = _now_ms()
 
-        # 4) Citations (soft fail)
-        try:
-            citations = citations_svc.format_citations(retrieved_chunks)
-        except Exception as exc:
-            logger.warning("request_id=%s citations_failed err=%r", ctx.request_id, exc)
-            citations = []
 
-        # 5) LLM (soft fail if enabled)
+        # 4) Build answer (LLM or deterministic)
         t_llm0 = _now_ms()
+        answer: str  # ensure defined in all branches
+
         if getattr(self.settings, "enable_llm", False):
             LLMError = getattr(llm_svc, "LLMError", Exception)
             try:
@@ -183,12 +186,27 @@ class ChatPipeline:
                     retrieved_chunks=retrieved_chunks,
                 )
         else:
-            answer = llm_svc.fallback_answer(
-                question=question,
-                tool_results=tool_results_typed,
-                retrieved_chunks=retrieved_chunks,
-            )
+            # No LLM: if policy question and we have chunks, answer from chunks
+            if is_policy_question(question) and retrieved_chunks:
+                answer = llm_svc.answer_from_chunks(
+                    question=question,
+                    retrieved_chunks=retrieved_chunks,
+                )
+            else:
+                answer = llm_svc.fallback_answer(
+                    question=question,
+                    tool_results=tool_results_typed,
+                    retrieved_chunks=retrieved_chunks,
+                )
+
         t_llm1 = _now_ms()
+
+        # 5) Citations (build AFTER answer exists)
+        try:
+            citations = citations_svc.format_citations(retrieved_chunks, answer=answer)
+        except Exception as exc:
+            logger.warning("request_id=%s citations_failed err=%r", ctx.request_id, exc)
+            citations = []
 
         t1 = _now_ms()
         timings = {

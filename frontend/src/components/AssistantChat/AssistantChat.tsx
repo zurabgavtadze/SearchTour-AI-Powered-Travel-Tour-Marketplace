@@ -21,11 +21,14 @@ type ToolResult = {
   input?: unknown;
   output?: unknown;
   status?: "ok" | "error";
+  error?: string | null;
 };
 
 type ChatResponse = {
   answer: string;
   citations?: Citation[];
+  // backend currently returns "tools", but keep "tool_results" support too
+  tools?: ToolResult[];
   tool_results?: ToolResult[];
 };
 
@@ -60,6 +63,14 @@ export default function AssistantChat({ tourId }: { tourId: string | null }) {
     setIsSending(true);
 
     const userMsg: ChatMessage = { id: uid(), role: "user", content: text };
+
+    // Build history INCLUDING the message we just typed (state updates are async)
+    const historyForRequest = [...messages, userMsg].slice(-10).map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+
+    // Optimistically render user message
     setMessages((prev) => [...prev, userMsg]);
 
     abortRef.current?.abort();
@@ -74,11 +85,7 @@ export default function AssistantChat({ tourId }: { tourId: string | null }) {
           question: text,
           session_id: sessionId,
           tour_id: tourId,
-          // send small history (last 10)
-          history: messages.slice(-10).map((m) => ({
-            role: m.role,
-            content: m.content,
-          })),
+          history: historyForRequest,
         }),
       });
 
@@ -96,9 +103,12 @@ export default function AssistantChat({ tourId }: { tourId: string | null }) {
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
+
+      const toolResults = data.tool_results ?? data.tools ?? [];
+
       setLastMeta({
         citations: data.citations ?? [],
-        tool_results: data.tool_results ?? [],
+        tool_results: toolResults,
       });
     } catch (err) {
       const assistantMsg: ChatMessage = {

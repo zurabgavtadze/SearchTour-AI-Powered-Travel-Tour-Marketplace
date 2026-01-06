@@ -3,8 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Mapping, Sequence
+from typing import Sequence
 
-# Settings is your app-wide config (pydantic-settings).
 # Expected fields used here are documented in the SettingsContract below.
 from app.settings import Settings
 
@@ -323,3 +323,28 @@ def fallback_answer(
         return f"I couldn't find any tours for **{destination}** in our current catalog."
     return "I couldn't find matching tours in our current catalog. Try another destination or ask about pricing/refunds."
 
+
+def answer_from_chunks(*, question: str, retrieved_chunks: Sequence[RetrievedChunk]) -> str:
+    """
+    Non-LLM policy answer.
+    We include citation markers so `citations.py` can build the citations list.
+    """
+    blocks: list[str] = []
+
+    for c in retrieved_chunks[:3]:
+        text = (c.text or "").strip()
+        if not text:
+            continue
+
+        # Prefer a stable id for citations:
+        sid = getattr(c, "source_id", None) or getattr(c, "doc_id", None) or getattr(c, "chunk_id", None)
+
+        if sid:
+            blocks.append(f"{text}\n\n[{sid}]")
+        else:
+            blocks.append(text)
+
+    if not blocks:
+        return "I couldn’t find relevant policy information."
+
+    return "Here is the relevant policy information:\n\n" + "\n\n---\n\n".join(blocks)

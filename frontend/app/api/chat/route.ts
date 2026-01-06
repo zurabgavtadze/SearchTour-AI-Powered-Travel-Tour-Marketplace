@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
-  const baseUrl = process.env.FASTAPI_URL;
+  const baseUrl = (process.env.FASTAPI_URL || "").replace(/\/$/, "");
   if (!baseUrl) {
-    return NextResponse.json({ error: "FASTAPI_URL is not set" }, { status: 500 });
+    return NextResponse.json(
+      { error: "FASTAPI_URL is not set" },
+      { status: 500 }
+    );
   }
 
   const body = await req.json();
@@ -16,6 +19,7 @@ export async function POST(req: Request) {
   });
 
   const contentType = upstream.headers.get("content-type") ?? "";
+
   if (contentType.includes("application/json")) {
     const data = await upstream.json();
     return NextResponse.json(data, { status: upstream.status });
