@@ -7,11 +7,11 @@ from typing import Iterable, Sequence
 from app.schemas.chat import Citation
 from app.services.rag_retrieve import RetrievedChunk
 
-# Matches inline citations like: [policy_cancel_2] or [tour:paris_family_1]
+# Matches inline citations like: [policy:abc123] or [policies/booking-cancellations.md::c00001::deadbeef]
 # Also matches tool citations like: [tool:price_quote] (we ignore tool markers here)
 _CITATION_TOKEN_RE = re.compile(r"\[([^\[\]\n]{1,80})\]")
 
-# Conservative: allow ids like "policy_1", "tour:rome_2", "guide.trip_types.3"
+# Conservative: allow ids like "policy:abc123", "tour:rome_2", "guide.trip_types.3"
 _SOURCE_ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9:_\.\-]{0,79}$")
 
 
@@ -34,9 +34,7 @@ def extract_citation_tokens(answer: str) -> list[str]:
     out: list[str] = []
     for m in _CITATION_TOKEN_RE.finditer(answer or ""):
         token = (m.group(1) or "").strip()
-        if not token:
-            continue
-        if token in seen:
+        if not token or token in seen:
             continue
         seen.add(token)
         out.append(token)
@@ -80,6 +78,58 @@ def _dedupe_chunks_by_source_id(chunks: Sequence[RetrievedChunk]) -> list[Retrie
     return out
 
 
+def _chunk_to_citation(chunk: RetrievedChunk, *, snippet_chars: int) -> Citation:
+    """
+    Convert a RetrievedChunk into a schema-compliant Citation (app.schemas.chat.Citation).
+
+    Citation schema constraints:
+    - title: required, min_length=1
+    - snippet: required, min_length=1
+    - uri: optional
+    - extra fields forbidden
+    """
+    meta = chunk.metadata or {}
+
+    title = (
+        (getattr(chunk, "title", None) or "").strip()
+        or str(meta.get("title") or "").strip()
+        or (getattr(chunk, "doc_id", None) or "").strip()
+        or str(meta.get("doc_id") or "").strip()
+        or "Source"
+    )
+
+    snippet = _trim_snippet(getattr(chunk, "text", "") or "", snippet_chars).strip()
+    if not snippet:
+        snippet = "..."
+
+    chunk_index = meta.get("chunk_index")
+    chunk_start = meta.get("chunk_start")
+    chunk_len = meta.get("chunk_len")
+
+    start_char = int(chunk_start) if chunk_start is not None else None
+    end_char = (
+        int(chunk_start) + int(chunk_len)
+        if (chunk_start is not None and chunk_len is not None)
+        else None
+    )
+
+    u = (getattr(chunk, "url_or_path", None) or "").strip() or None
+    if not u:
+        u = (str(meta.get("path") or meta.get("url") or "")).strip() or None
+
+    return Citation(
+        source_id=chunk.source_id,
+        title=title,
+        uri=u,
+        url=u,
+        snippet=snippet,
+        chunk_index=int(chunk_index) if chunk_index is not None else None,
+        start_char=start_char,
+        end_char=end_char,
+    )
+
+
+
 def format_citations(
     chunks: Sequence[RetrievedChunk],
     *,
@@ -88,61 +138,48 @@ def format_citations(
 ) -> list[Citation]:
     """
     Build a clean citations list from retrieved chunks.
-    If `answer` is provided and include_unreferenced=False, we keep only sources actually cited in answer.
 
-    This returns citations in a stable order:
-    - If answer provided: in the order they appear in the answer
-    - Else: in the order retrieval returned (after dedupe)
+    If `answer` is provided and include_unreferenced=False:
+      - keep only sources actually cited in the answer
 
-    Notes:
-    - Tool citations like [tool:price_quote] are not returned here; they belong in `tool_results`.
+    Order:
+      - If answer provided: order of appearance in answer
+      - Else: retrieval order (after dedupe)
+
+    Tool markers like [tool:price_quote] are not returned here.
     """
     if not chunks:
         return []
 
     chunks_unique = _dedupe_chunks_by_source_id(chunks)
 
-    # Filter to what the model actually cited (strong grounding), unless configured otherwise.
-    cited_source_ids: list[str] = []
-    if answer:
-        cited_source_ids = extract_source_ids(answer)
-
+    cited_source_ids: list[str] = extract_source_ids(answer) if answer else []
     by_id: dict[str, RetrievedChunk] = {c.source_id: c for c in chunks_unique if c.source_id}
 
-    ordered_ids: list[str]
     if answer and not options.include_unreferenced:
-        # Keep only ids that are both cited and exist in retrieved chunks.
         ordered_ids = [sid for sid in cited_source_ids if sid in by_id]
     elif answer and options.include_unreferenced:
-        # First what’s cited, then the rest.
         ordered_ids = [sid for sid in cited_source_ids if sid in by_id]
         for c in chunks_unique:
-            if c.source_id not in ordered_ids:
+            if c.source_id and c.source_id not in ordered_ids:
                 ordered_ids.append(c.source_id)
     else:
         ordered_ids = [c.source_id for c in chunks_unique if c.source_id]
 
     citations: list[Citation] = []
     for sid in ordered_ids[: options.max_citations]:
-        c = by_id.get(sid)
-        if not c:
+        chunk = by_id.get(sid)
+        if not chunk:
             continue
-        citations.append(
-            Citation(
-                source_id=c.source_id,
-                title=(c.title or "").strip() or None,
-                url_or_path=(c.url_or_path or "").strip() or None,
-                snippet=_trim_snippet(c.text or "", options.snippet_chars) or None,
-            )
-        )
+        citations.append(_chunk_to_citation(chunk, snippet_chars=options.snippet_chars))
 
     return citations
 
 
 def inject_citation_markers(answer: str, citations: Sequence[Citation]) -> str:
     """
-    Optional helper: if the model forgot citations entirely, we preserve explainability by appending
-    a Sources section. We do NOT try to rewrite the answer inline (too risky).
+    Optional helper: if the model forgot citations entirely, preserve explainability by appending
+    a Sources section. We do NOT rewrite the answer inline.
     """
     a = (answer or "").strip()
     if not citations:
@@ -155,8 +192,7 @@ def inject_citation_markers(answer: str, citations: Sequence[Citation]) -> str:
     lines: list[str] = [a, "", "### Sources"]
     for c in citations:
         label = f"[{c.source_id}]"
-        title = c.title or c.url_or_path or "Source"
-        # Keep it simple; frontend can render clickable links via url_or_path.
+        title = c.title or c.uri or "Source"
         lines.append(f"- {label} {title}")
     return "\n".join(lines).strip()
 

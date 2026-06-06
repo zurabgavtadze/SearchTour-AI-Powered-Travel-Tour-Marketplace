@@ -52,14 +52,21 @@ def _norm(s: str) -> str:
 
 def _matches_query(tour: Tour, q: str) -> bool:
     qq = _norm(q)
+
+    # Tour schema in your project uses title + destinations (list)
+    title = getattr(tour, "title", "") or ""
+    slug = getattr(tour, "slug", "") or ""
+    destinations = getattr(tour, "destinations", None) or []
+    trip_type = getattr(tour, "trip_type", "") or ""
+    travel_style = getattr(tour, "travel_style", None) or []
+
     hay = " ".join(
         [
-            tour.name or "",
-            tour.slug or "",
-            tour.destination or "",
-            " ".join(tour.destinations or []),
-            tour.trip_type or "",
-            " ".join(tour.travel_style or []),
+            title,
+            slug,
+            " ".join(destinations),
+            trip_type,
+            " ".join(travel_style),
         ]
     )
     return qq in _norm(hay)
@@ -83,10 +90,10 @@ def _filter_tours(
     out: list[Tour] = []
     for t in tours:
         if dest_norm:
-            d1 = _norm(t.destination or "")
-            dlist = [_norm(x) for x in (t.destinations or [])]
-            if dest_norm != d1 and dest_norm not in dlist:
+            dlist = [_norm(x) for x in (getattr(t, "destinations", None) or [])]
+            if dest_norm not in dlist:
                 continue
+
 
         if trip_norm and _norm(t.trip_type or "") != trip_norm:
             continue
@@ -115,7 +122,8 @@ def _sort_tours(tours: list[Tour], sort: SortKey) -> list[Tour]:
         return float(t.price_per_person) if t.price_per_person is not None else float("inf")
 
     def name_key(t: Tour) -> str:
-        return _norm(t.name or "")
+        title = getattr(t, "title", "") or ""
+        return _norm(title)
 
     if sort == "price_asc":
         return sorted(tours, key=price_key)

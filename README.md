@@ -1,88 +1,49 @@
-# SearchTour (monorepo)
+# SearchTour: AI-Powered Multi-Day Tour Marketplace
 
-A production-minded, dev-friendly monorepo for **SearchTour**:
+SearchTour is a full-stack travel product for discovering, explaining, and managing multi-day organized tours. It combines a Next.js storefront, a FastAPI backend, and a local content workflow so tour data, policies, and AI-assisted answers stay grounded in structured source data rather than free-form generation.
 
-- **Frontend**: Next.js App Router (TypeScript + CSS Modules)
-- **Backend**: FastAPI (Python 3.11+) — **scaffolding only for now**
+## What It Does
 
-No AI assistant endpoints, LangChain chains, embeddings, or Chroma usage are implemented yet. This repo only sets up the structure and environment strategy so those can be added safely later.
+- Presents a travel marketplace for multi-day tours
+- Lets visitors browse tour listings and detailed trip pages
+- Provides AI-assisted travel answers grounded in backend truth
+- Includes a local admin dashboard for creating and publishing tour JSON files
+- Uses policies and guided content to explain pricing, eligibility, refunds, and trip details clearly
 
-## Architecture
+## Features
 
-- Browser talks to **Next.js** (`http://localhost:3000`)
-- Next.js will call the backend over HTTP using:
-  - `NEXT_PUBLIC_API_BASE_URL` (e.g. `http://localhost:8000`)
-- Backend exposes a small, CORS-enabled API boundary:
-  - `GET /health`
-  - `GET /version`
+- Next.js App Router frontend with reusable components and CSS Modules
+- FastAPI backend with deterministic business logic and RAG-ready architecture
+- Structured tour content stored as JSON files
+- Markdown-based policy and guide content for retrieval and explanation
+- Local-only dashboard for publishing and updating tours
+- Safety-focused design that keeps calculations and factual decisions out of the LLM layer
 
-## Environment / secrets strategy
+## Tech Stack
+
+- Frontend: Next.js, React, TypeScript, CSS Modules
+- Backend: FastAPI, Python 3.11+, Pydantic
+- AI / RAG: LangChain-compatible architecture, ChromaDB, OpenAI-compatible provider flow
+- Tooling: npm, pytest, mypy, ESLint
+
+## Setup and Run
+
+### Prerequisites
+
+- Node.js 20+
+- Python 3.11+
 
 ### Frontend
-- Public env vars must start with `NEXT_PUBLIC_`.
-- Copy `frontend/.env.example` to `frontend/.env.local`.
-- **Never** put secrets in frontend env vars (they’re shipped to the browser).
 
-### Backend
-- Copy `backend/.env.example` to `backend/.env`.
-- `backend/.env` is gitignored.
-- Backend env file contains placeholders for future LLM provider keys and Chroma persistence settings. **No code uses those yet**.
-
-## Local dev
-
-## Tours: data model + folder organization
-
-If you're trying to understand how tours are stored, validated, listed, published, deleted, and how `/trips` + the dashboard connect to the filesystem, see:
-
-- `TOURS_ARCHITECTURE.md`
-
-## Local-only Admin Dashboard (tour CMS)
-
-This repo includes a **local-only** admin dashboard at:
-
-- `http://localhost:3000/dashboard`
-
-It’s a WordPress + ACF–style editor used to create and update tour JSON files.
-
-### How publishing works
-
-- The dashboard validates your input with the canonical Zod `TourSchema`.
-- Clicking **Publish** sends a request to an internal API route: `POST /api/tours/write`.
-- That route writes (or overwrites) a file at `content/tours/{id}.json`.
-- The public pages (`/trips` and `/trips/[slug]/[id]`) read directly from `content/tours/*.json`, so published tours show up immediately.
-
-### Important notes
-
-- **No authentication** (intended for local demos only).
-- **No database** (filesystem is the source of truth).
-- **Overwrites are allowed**: publishing again with the same `id` updates the same JSON file.
-
-### Option A: run both services together
-
-From repo root:
-
-```zsh
-npm install
-npm run dev
-```
-
-This starts:
-- Frontend on `http://localhost:3000`
-- Backend on `http://localhost:8000`
-
-### Option B: run in two terminals
-
-Frontend:
-
-```zsh
+```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Backend:
+### Backend
 
-```zsh
+```bash
 cd backend
 python -m venv .venv
 source .venv/bin/activate
@@ -91,17 +52,20 @@ pip install -e .
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-## Backend notes
+### Full local run
 
-- CORS is enabled using `CORS_ORIGINS` from `backend/.env`.
-- A request-id middleware generates a UUID (or respects incoming `x-request-id`) and returns `x-request-id` on responses.
-- Logging is a minimal JSON formatter placeholder.
-- Rate limiting settings exist as env placeholders **but are not enforced yet**.
+Run the frontend and backend in separate terminals using the commands above. The app is built to work locally without any extra deployment step.
 
-## Planned (later)
+## What I Learned / Skills Demonstrated
 
-- LangChain orchestration
-- Chroma persistence at `backend/data/chroma`
-- Provider selection via `LLM_PROVIDER` and related keys
-- Real rate-limiting and observability
+- Building a full-stack product with a clean frontend-backend contract
+- Designing deterministic systems where AI explains decisions instead of inventing them
+- Structuring content-driven applications with JSON and Markdown as source-of-truth inputs
+- Working with FastAPI, Next.js, TypeScript, Python, and CSS Modules in one repository
+- Organizing a public-ready codebase with local-only tooling, environment separation, and repo hygiene
 
+## Project Notes
+
+- The backend is designed to keep business rules deterministic and auditable.
+- The admin dashboard is intended for local/demo use rather than production authentication flows.
+- Tour content and policy documents are stored in the repository so the app can run without a database.

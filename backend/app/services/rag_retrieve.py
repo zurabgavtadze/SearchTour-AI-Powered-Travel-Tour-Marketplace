@@ -1,23 +1,22 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Protocol, Sequence
+import hashlib
+from typing import Any, Protocol, Sequence, TYPE_CHECKING
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 
 from langchain_core.documents import Document
 
 
-# ---- Expected imports from your project (these should exist in your repo) ----
 # schemas/chat.py should define ChatContext (tour_id, page_type, language, etc.)
-# schemas/tour.py should define TourFilter (destination, trip_type, travel_style, etc.)
-try:
+if TYPE_CHECKING:
     from app.schemas.chat import ChatContext
     from app.schemas.tour import TourFilter
-except Exception:  # pragma: no cover
-    # Keeps type checkers happy if you open this file in isolation.
-    ChatContext = Any  # type: ignore[assignment]
-    TourFilter = Any   # type: ignore[assignment]
+else:
+    # runtime-only placeholders; keep the module importable even if opened alone
+    ChatContext = Any  # type: ignore[misc,assignment]
+    TourFilter = Any   # type: ignore[misc,assignment]
 
 
 # ---- Protocols to keep this module decoupled from a specific vectorstore class ----
@@ -39,12 +38,23 @@ class VectorStore(SupportsRetriever, SupportsSimilaritySearch, Protocol):
 # ---- Public models ----
 class RetrievedChunk(BaseModel):
     """
-    What downstream code needs:
-    - text: the chunk content for prompt/context
-    - metadata: used for citations & filtering logic
+    Downstream contract:
+    - Works with runtime retrieval: RetrievedChunk(text=..., metadata=...)
+    - Works with tests that pass: source_id/doc_type/title/url_or_path directly
     """
+
+    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+
     text: str
-    metadata: dict[str, Any]
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+    # Optional explicit fields (tests pass these)
+    doc_type: str | None = None
+    title: str | None = None
+    url_or_path: str | None = None
+
+    # If provided, use it exactly (tests expect [policy:abc])
+    explicit_source_id: str | None = Field(default=None, alias="source_id")
 
     @property
     def chunk_id(self) -> str | None:
@@ -59,25 +69,54 @@ class RetrievedChunk(BaseModel):
     @property
     def source_id(self) -> str:
         """
-        Stable citation id.
-        Prefer chunk_id; fallback to doc_id; fallback to hash(text).
+        Prefer explicit source_id (e.g. 'policy:abc') when provided.
+        Otherwise compute stable source id.
         """
-        if self.chunk_id:
-            return self.chunk_id
-        if self.doc_id:
-            return self.doc_id
-        return f"chunk::{hash(self.text)}"
+        if isinstance(self.explicit_source_id, str) and self.explicit_source_id.strip():
+            return self.explicit_source_id.strip()
+
+        raw = self.chunk_id or self.doc_id or self.text
+        digest = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
+
+        dt = self.doc_type or self.metadata.get("doc_type") or "doc"
+        dt = re.sub(r"[^a-zA-Z0-9:_\.\-]", "_", str(dt))[:24]
+
+        return f"{dt}:{digest}"
 
     @property
-    def title(self) -> str | None:
+    def title_or_none(self) -> str | None:
+        # prefer explicit field, else metadata
+        if self.title:
+            return self.title
         v = self.metadata.get("title")
         return str(v) if v else None
 
     @property
-    def url_or_path(self) -> str | None:
+    def url_or_path_or_none(self) -> str | None:
+        # prefer explicit field, else metadata
+        if self.url_or_path:
+            return self.url_or_path
         v = self.metadata.get("path") or self.metadata.get("url")
         return str(v) if v else None
 
+    @model_validator(mode="after")
+    def _sync_fields_into_metadata(self) -> "RetrievedChunk":
+        """
+        Keep metadata consistent so the rest of your pipeline works the same.
+        """
+        if self.doc_type and "doc_type" not in self.metadata:
+            self.metadata["doc_type"] = self.doc_type
+        if self.title and "title" not in self.metadata:
+            self.metadata["title"] = self.title
+        if self.url_or_path:
+            self.metadata.setdefault("path", self.url_or_path)
+        return self
+
+class RetrievalConfig(BaseModel):
+    top_k: int = Field(default=6, ge=1, le=50)
+    per_doc_type_k: int = Field(default=4, ge=1, le=50)
+    min_chunk_chars: int = Field(default=50, ge=0, le=10_000)
+    allow_fallback: bool = True
 
 
 # ---- “Advanced RAG” (lightweight) query → filter heuristics ----
@@ -120,14 +159,13 @@ def extract_filters(query: str) -> TourFilter:
             break
 
     # Destination extraction is tricky without a known destination list.
-    # Keep it conservative: match “to X” or “in X”, 1-3 words, title-case-ish.
-    # This is a *hint* only.
-    dest_match = re.search(r"\b(?:to|in)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\b", query)
+    dest_match = re.search(
+        r"\b(?:to|in)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\b",
+        query,
+    )
     destination: str | None = dest_match.group(1) if dest_match else None
 
-    # Construct TourFilter in a way that won’t break if fields are optional.
-    # Your TourFilter should accept None values.
-    return TourFilter(  # type: ignore[call-arg]
+    return TourFilter(
         destination=destination,
         trip_type=trip_type,
         travel_style=travel_style,
@@ -143,7 +181,8 @@ def _infer_doc_types(query: str, context: ChatContext | None) -> list[str]:
     - guide: “Why SearchTour”, definitions, explainers
     """
     # Default: broad but still “narrative truth”
-    doc_types: list[str] = ["tour", "policy", "guide"]
+    doc_types: list[str] = ["policy", "guide"]
+
 
     if _DOC_INTENT_POLICY.search(query):
         doc_types = ["policy"]
@@ -175,45 +214,49 @@ def _build_metadata_filter(
     doc_types: list[str],
 ) -> dict[str, Any]:
     """
-    Chroma supports rich metadata filtering. In practice, keep it simple:
-    - tour_id if context is a specific tour page
-    - language if known
-    - doc_type restriction based on intent
-    - optional destination/trip_type/travel_style hints
-    """
-    where: dict[str, Any] = {}
+    Chroma requires exactly one top-level operator when combining filters.
+    So if we have multiple constraints, we wrap them in {"$and": [...]}.
 
-    # Strongest grounding: tour page → restrict to that tour’s narrative + also allow policies/guides
+    Also: only apply tour_id filter when retrieving doc_type == "tour",
+    because policy/guide docs in your current ingestion do not store tour_id.
+    """
+    clauses: list[dict[str, Any]] = []
+
+    # --- tour_id (ONLY for tour docs) ---
     try:
         tour_id = getattr(context, "tour_id", None)
-        if tour_id:
-            where["tour_id"] = str(tour_id)
+        if tour_id and ("tour" in doc_types):
+            clauses.append({"tour_id": str(tour_id)})
     except Exception:
         pass
 
-    # Language grounding (if you store it during ingestion)
-    try:
-        lang = getattr(context, "language", None)
-        if lang:
-            where["language"] = str(lang)
-    except Exception:
-        pass
+    # NOTE (V1 invariant):
+    # Language is a transport concern. Retrieval runs on normalized English queries.
+    # Do not filter by locale unless you have a multilingual-indexed corpus.
 
-    # doc_type filter: single-value is safe across wrappers; multi-value can be tricky.
+
+
+    # --- doc_type restriction ---
     if len(doc_types) == 1:
-        where["doc_type"] = doc_types[0]
+        clauses.append({"doc_type": doc_types[0]})
     else:
-        # Chroma style for “in”
-        where["doc_type"] = {"$in": doc_types}
+        clauses.append({"doc_type": {"$in": doc_types}})
 
-    # Optional hints (only if present; never required)
-    if extracted is not None:
+    # --- optional extracted hints ---
+    if extracted is not None and "tour" in doc_types:
         for field in ("destination", "trip_type", "travel_style"):
             val = getattr(extracted, field, None)
             if val:
-                where[field] = val
+                clauses.append({field: val})
 
-    return where
+
+    # Chroma: single constraint can be a plain dict; multiple must be $and.
+    if not clauses:
+        return {}
+    if len(clauses) == 1:
+        return clauses[0]
+    return {"$and": clauses}
+
 
 
 # ---- Retrieval core ----
@@ -257,20 +300,12 @@ def _dedupe_by_chunk_id(chunks: Sequence[RetrievedChunk]) -> list[RetrievedChunk
 def retrieve(
     *,
     query: str,
-    context: ChatContext | None,
-    vectorstore: VectorStore,
+    context: Any,
+    vectorstore: Any,
+    doc_types: list[str] | None = None,
+    paths_prefixes: list[str] | None = None,
     config: RetrievalConfig | None = None,
 ) -> list[RetrievedChunk]:
-    """
-    Runtime retrieval entrypoint.
-
-    Typical flow:
-      - infer doc_types intent (policy/guide/tour)
-      - extract lightweight filters (optional advanced)
-      - build metadata filter
-      - retrieve with LangChain retriever
-      - fallback if too strict
-    """
     cfg = config or RetrievalConfig()
 
     extracted: TourFilter | None = None
@@ -279,25 +314,19 @@ def retrieve(
     except Exception:
         extracted = None
 
-    doc_types = _infer_doc_types(query, context)
+    if doc_types is None:
+        doc_types = _infer_doc_types(query, context)
 
-    # Prefer distributing budget when doc_types is broad, because "$in" filters
-    # can behave differently across store versions.
     use_split_search = len(doc_types) > 1
-
     all_docs: list[Document] = []
 
     if use_split_search:
-        # Query each doc_type separately and merge.
         for dt in doc_types:
             where = _build_metadata_filter(context=context, extracted=extracted, doc_types=[dt])
-            retriever = vectorstore.as_retriever(
-                search_kwargs={"k": cfg.per_doc_type_k, "filter": where}
-            )
             try:
+                retriever = vectorstore.as_retriever(search_kwargs={"k": cfg.per_doc_type_k, "filter": where})
                 all_docs.extend(_safe_invoke_retriever(retriever, query))
             except Exception:
-                # Fallback to similarity_search if retriever path fails
                 all_docs.extend(vectorstore.similarity_search(query, k=cfg.per_doc_type_k, filter=where))
     else:
         where = _build_metadata_filter(context=context, extracted=extracted, doc_types=doc_types)
@@ -305,38 +334,42 @@ def retrieve(
             retriever = vectorstore.as_retriever(search_kwargs={"k": cfg.top_k, "filter": where})
             all_docs = _safe_invoke_retriever(retriever, query)
         except Exception:
-            # Fallback to similarity_search
             all_docs = vectorstore.similarity_search(query, k=cfg.top_k, filter=where)
 
-    chunks = _normalize_docs(all_docs)
-    chunks = _dedupe_by_chunk_id(chunks)
+    chunks = _dedupe_by_chunk_id(_normalize_docs(all_docs))
 
-    # Filter tiny chunks (usually garbage for prompting)
+    # filter: min chars
     if cfg.min_chunk_chars > 0:
         chunks = [c for c in chunks if len(c.text) >= cfg.min_chunk_chars]
 
-    # If nothing found and fallback is allowed, broaden filters.
+    # filter: paths_prefixes (ALWAYS apply if provided)
+    if paths_prefixes:
+        def ok(c: RetrievedChunk) -> bool:
+            path = c.url_or_path_or_none
+            if not isinstance(path, str) or not path:
+                return False
+            return any(path.startswith(pfx) for pfx in paths_prefixes)
+
+        chunks = [c for c in chunks if ok(c)]
+
+    # fallback search if nothing found
     if not chunks and cfg.allow_fallback:
-        # remove extracted hints first (destination/trip_type), keep doc_type intent
         where = _build_metadata_filter(context=context, extracted=None, doc_types=doc_types)
         try:
             retriever = vectorstore.as_retriever(search_kwargs={"k": cfg.top_k, "filter": where})
             chunks = _normalize_docs(_safe_invoke_retriever(retriever, query))
         except Exception:
             chunks = _normalize_docs(vectorstore.similarity_search(query, k=cfg.top_k, filter=where))
-        chunks = _dedupe_by_chunk_id(chunks)
 
-        # If still empty, drop filters entirely (last resort)
-        if not chunks:
-            try:
-                retriever = vectorstore.as_retriever(search_kwargs={"k": cfg.top_k})
-                chunks = _normalize_docs(_safe_invoke_retriever(retriever, query))
-            except Exception:
-                chunks = _normalize_docs(vectorstore.similarity_search(query, k=cfg.top_k))
-            chunks = _dedupe_by_chunk_id(chunks)
+        chunks = _dedupe_by_chunk_id(chunks)
 
         if cfg.min_chunk_chars > 0:
             chunks = [c for c in chunks if len(c.text) >= cfg.min_chunk_chars]
 
-    # Final cap
+        if paths_prefixes:
+            chunks = [c for c in chunks if ok(c)]
+
     return chunks[: cfg.top_k]
+
+
+

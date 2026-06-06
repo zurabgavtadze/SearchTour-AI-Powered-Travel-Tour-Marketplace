@@ -1,62 +1,88 @@
+/* Why.module.css (rewrite) */
+
 .page {
+  /* Local design tokens for this page (built on tokens.css) */
+  --why-max: 72rem; /* main readable width */
+  --why-narrow: 58rem; /* text width */
+  --why-gap-1: clamp(0.75rem, 1.2vw, 1rem);
+  --why-gap-2: clamp(1rem, 2vw, 1.5rem);
+  --why-gap-3: clamp(1.5rem, 3vw, 2.25rem);
+  --why-gap-4: clamp(2rem, 4vw, 3rem);
+
+  --why-card-min: 18rem;
+  --why-card-pad: clamp(1rem, 2vw, 1.35rem);
+
+  --why-border: 1px solid var(--color-border);
+  --why-radius: var(--radius-2);
+  --why-radius-sm: var(--radius-1);
+
   background: var(--color-bg);
   color: var(--color-text);
 }
 
+/* =========================
+   HERO
+   ========================= */
+
 .hero {
   position: relative;
-  min-height: var(--why-hero-min-h);
+  min-height: clamp(18rem, 40vw, 30rem);
   display: grid;
   align-items: end;
   overflow: hidden;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--why-border);
+  isolation: isolate;
 }
 
 .heroMedia {
   position: absolute;
   inset: 0;
+  z-index: -1;
 }
 
 .heroImage {
   object-fit: cover;
+  transform: scale(1.02);
 }
 
 .heroOverlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to top,
-    color-mix(in oklch, var(--color-heading) 75%, transparent),
-    color-mix(in oklch, var(--color-heading) 30%, transparent)
-  );
+  /* cleaner overlay: readable text on any image */
+  background:
+    linear-gradient(
+      to top,
+      color-mix(in oklch, black 65%, transparent),
+      color-mix(in oklch, black 15%, transparent)
+    );
 }
 
 .heroInner {
   position: relative;
-  padding-block: clamp(2.25rem, 5vw, 4.5rem);
-  display: grid;
-  gap: clamp(1rem, 2vw, 1.5rem);
+  padding-block: clamp(2rem, 5vw, 4.25rem);
 }
 
 .heroText {
-  max-width: 58rem;
+  max-width: var(--why-narrow);
   display: grid;
-  gap: clamp(0.5rem, 1vw, 0.75rem);
-  color: color-mix(in oklch, white 92%, var(--color-heading));
+  gap: var(--why-gap-1);
+  color: white;
 }
 
 .heroText h1 {
   font-family: var(--font-heading);
-  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  font-size: clamp(2rem, 3.8vw, 3.25rem);
   line-height: var(--lh-tight);
-  color: white;
+  margin: 0;
+  letter-spacing: -0.02em;
 }
 
 .heroText h2 {
   font-family: var(--font-heading);
-  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  font-size: clamp(1.15rem, 2.2vw, 1.75rem);
   line-height: var(--lh-tight);
-  color: color-mix(in oklch, white 92%, transparent);
+  margin: 0;
+  color: color-mix(in oklch, white 85%, transparent);
 }
 
 .heroText p {
@@ -64,18 +90,29 @@
   font-size: var(--fs-3);
   line-height: var(--lh-body);
   margin: 0;
+  color: color-mix(in oklch, white 88%, transparent);
+  max-width: 62ch;
 }
+
+/* =========================
+   BODY / SECTIONS
+   ========================= */
 
 .body {
   padding-block: clamp(2rem, 5vw, 4rem);
   display: grid;
-  gap: clamp(1.75rem, 4vw, 3rem);
+  gap: var(--why-gap-4);
 }
 
+/* Key fix for your “everything sticks left” issue:
+   We constrain width + center the section inside the container. */
 .section {
+  width: 100%;
+  max-width: var(--why-max);
+  margin-inline: auto;
+
   display: grid;
-  gap: clamp(0.75rem, 1.6vw, 1.25rem);
-  max-width: 70rem;
+  gap: var(--why-gap-2);
 }
 
 .section h3,
@@ -85,20 +122,19 @@
   color: var(--color-heading);
   line-height: var(--lh-tight);
   margin: 0;
+  letter-spacing: -0.01em;
 }
 
 .section h3 {
-  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
 }
 
 .section h4 {
-  font-size: clamp(1.2rem, 2.1vw, 1.6rem);
+  font-size: clamp(1.25rem, 2.1vw, 1.7rem);
 }
 
 .section h5 {
-  font-size: clamp(1.05rem, 1.9vw, 1.35rem);
-  letter-spacing: 0.01em;
-  text-transform: none;
+  font-size: clamp(1.1rem, 1.9vw, 1.45rem);
 }
 
 .section p {
@@ -106,23 +142,49 @@
   font-size: var(--fs-3);
   line-height: var(--lh-body);
   margin: 0;
-  max-width: 66ch;
+  max-width: 68ch;
 }
 
+/* Slightly “lede” feel for the first paragraph after headings (nice polish) */
+.section > p:first-of-type {
+  font-size: clamp(var(--fs-3), 1.2vw, calc(var(--fs-3) + 0.05rem));
+  color: color-mix(in oklch, var(--color-text) 92%, transparent);
+}
+
+/* =========================
+   CARDS
+   ========================= */
+
 .cards {
+  width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-  gap: clamp(0.9rem, 2vw, 1.25rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--why-card-min), 100%), 1fr));
+  gap: var(--why-gap-2);
+  align-items: stretch;
 }
 
 .card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2);
-  padding: clamp(1rem, 2vw, 1.35rem);
+  border: var(--why-border);
+  border-radius: var(--why-radius);
+  padding: var(--why-card-pad);
+
   box-shadow: var(--shadow-1);
   display: grid;
   gap: 0.6rem;
+
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+  border-color: color-mix(in oklch, var(--color-border) 70%, var(--color-heading));
+}
+
+.card:focus-within {
+  outline: 3px solid color-mix(in oklch, var(--color-heading) 35%, transparent);
+  outline-offset: 2px;
 }
 
 .card h6 {
@@ -135,18 +197,49 @@
 
 .card p {
   font-size: var(--fs-2);
+  line-height: var(--lh-body);
+  margin: 0;
   max-width: none;
+  color: color-mix(in oklch, var(--color-text) 92%, transparent);
 }
 
+/* If your body becomes multiple <p> lines, add breathing room */
+.card p + p {
+  margin-top: 0.25rem;
+}
+
+/* =========================
+   IMAGES
+   ========================= */
+
 .imageBlock {
+  width: 60%;
+  max-width: var(--why-max);
+  margin-inline: auto;
   margin-top: clamp(0.25rem, 1vw, 0.75rem);
 }
 
 .sectionImage {
   width: 100%;
   height: auto;
-  border-radius: var(--radius-1);
-  border: 1px solid var(--color-border);
+  display: block;
+
+  border-radius: var(--why-radius-sm);
+  border: var(--why-border);
   box-shadow: var(--shadow-2);
   object-fit: cover;
+}
+
+/* =========================
+   RESPONSIVE TWEAKS
+   ========================= */
+
+@media (max-width: 560px) {
+  .heroText p {
+    max-width: 100%;
+  }
+
+  .section p {
+    max-width: 100%;
+  }
 }

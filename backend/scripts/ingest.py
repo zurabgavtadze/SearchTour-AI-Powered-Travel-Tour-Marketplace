@@ -1,13 +1,26 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import logging
+import sys
+from pathlib import Path
 from dataclasses import dataclass
+
+
+# Allow running as: python scripts/ingest.py
+# (when run as module: python -m scripts.ingest, this is harmless)
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from app.settings import get_settings
 from app.services import rag_ingest
 from app.services import sources
+from app.services import tour_docs as tour_docs_svc
 from app.store import chroma
+
+
 
 logger = logging.getLogger("searchtour.scripts.ingest")
 
@@ -44,10 +57,21 @@ def main() -> int:
     if args.reset:
         chroma.reset_store(settings)
 
-    docs = sources.load_documents(settings)
+        # 1) Narrative docs (md/txt)
+    docs = list(sources.load_documents(settings))
+
+    # 2) Tours as docs (JSON tours -> NarrativeDoc with doc_type="tour")
+    try:
+        repo = asyncio.run(sources.get_tour_repo(settings))
+        tours = list(repo.all())
+        docs.extend(tour_docs_svc.load_tour_documents(tours))
+    except Exception as exc:
+        logger.warning("tours_docs_load_failed err=%r", exc)
+
     if not docs:
-        logger.warning("No documents found in %s", settings.docs_dir)
+        logger.warning("No narrative docs and no tours found to ingest.")
         return 0
+
 
     config = rag_ingest.IngestConfig(
         chunk_size=args.chunk_size,

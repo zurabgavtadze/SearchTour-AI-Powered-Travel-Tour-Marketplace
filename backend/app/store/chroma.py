@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import shutil
+import os
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -38,15 +39,15 @@ def get_vectorstore(settings: Settings) -> Any:
     Server can still start without these deps; only RAG features need them.
     """
     try:
-        from langchain_chroma import Chroma  # type: ignore
+        from langchain_chroma import Chroma  
     except Exception as exc:  # pragma: no cover
         try:
-            from langchain.vectorstores import Chroma  # type: ignore
+            from langchain.vectorstores import Chroma  
         except Exception as exc2:  # pragma: no cover
             _require("langchain-chroma", exc2)
 
     try:
-        from langchain_openai import OpenAIEmbeddings  # type: ignore
+        from langchain_openai import OpenAIEmbeddings  
     except Exception as exc:  # pragma: no cover
         _require("langchain-openai", exc)
 
@@ -57,12 +58,14 @@ def get_vectorstore(settings: Settings) -> Any:
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY is not set (required for embeddings).")
 
-    embeddings = OpenAIEmbeddings(
-        model=settings.embedding_model,
-        api_key=api_key,
-        base_url=settings.openai_base_url,
-        timeout=30.0,
-    )
+    # This avoids mypy stub mismatch on OpenAIEmbeddings(...) kwargs.
+    os.environ["OPENAI_API_KEY"] = api_key
+
+    if settings.openai_base_url:
+        os.environ["OPENAI_BASE_URL"] = str(settings.openai_base_url)
+
+    embeddings = OpenAIEmbeddings(model=settings.embedding_model)
+
 
     return Chroma(
         collection_name=settings.chroma_collection,

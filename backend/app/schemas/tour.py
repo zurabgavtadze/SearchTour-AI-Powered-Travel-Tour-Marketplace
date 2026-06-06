@@ -1,7 +1,8 @@
+# pyright: reportGeneralTypeIssues=false
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import (
     AliasChoices,
@@ -11,6 +12,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
 
 # ---------- Small, stable enums (do NOT over-enforce domain values early) ----------
 
@@ -87,7 +89,42 @@ class Tour(BaseModel):
 
     # Narrative pointers (optional): keep as references only (RAG ingests text elsewhere)
     summary: str | None = Field(default=None, max_length=4000)
+
     tags: list[str] = Field(default_factory=list)
+
+    # ---- Narrative content (from JSON, safe for assistant use) ----
+    overview: str | None = Field(default=None, max_length=8000)
+    highlights: list[str] = Field(default_factory=list)
+    itinerary: list[dict[str, Any]] = Field(default_factory=list)
+    included: list[dict[str, Any]] = Field(default_factory=list)
+    excluded: list[dict[str, Any]] = Field(default_factory=list)
+
+
+    # ---- Meta / constraints ----
+    age_range: str | None = Field(default=None, max_length=64)
+    service_level: str | None = Field(default=None, max_length=64)
+
+    # ---- Geo / operator ----
+    start_city: str | None = Field(default=None, max_length=128)
+    end_city: str | None = Field(default=None, max_length=128)
+    operator: str | None = Field(default=None, max_length=128)
+
+    # ✅ new: resolved countries (do NOT replace cities/destinations)
+    start_country: str | None = Field(default=None, max_length=128)
+    end_country: str | None = Field(default=None, max_length=128)
+    destination_countries: list[str] = Field(default_factory=list)
+
+
+    @field_validator("destination_countries", mode="before")
+    @classmethod
+    def _countries_to_list(cls, v: Any) -> list[str]:
+        if v is None:
+            return []
+        if isinstance(v, str):
+            return [v]
+        if isinstance(v, list):
+            return [str(x) for x in v if str(x).strip()]
+        raise TypeError("destination_countries must be a string or list of strings")
 
     @field_validator("destinations", mode="before")
     @classmethod
@@ -97,7 +134,6 @@ class Tour(BaseModel):
         if isinstance(v, str):
             return [v]
         if isinstance(v, list):
-            # ensure list[str]
             return [str(x) for x in v if str(x).strip()]
         raise TypeError("destinations must be a string or list of strings")
 
@@ -111,6 +147,38 @@ class Tour(BaseModel):
         if isinstance(v, list):
             return [str(x) for x in v if str(x).strip()]
         raise TypeError("travel_style must be a string or list of strings")
+
+    @field_validator("highlights", mode="before")
+    @classmethod
+    def _listify_strings(cls, v: Any) -> list[str]:
+        if v is None:
+            return []
+        if isinstance(v, str):
+            return [v]
+        if isinstance(v, list):
+            out: list[str] = []
+            for x in v:
+                if isinstance(x, str) and x.strip():
+                    out.append(x.strip())
+            return out
+        raise TypeError("Expected string or list of strings")
+
+    @field_validator("included", "excluded", mode="before")
+    @classmethod
+    def _listify_kv_items(cls, v: Any) -> list[dict[str, Any]]:
+        if v is None:
+            return []
+        if isinstance(v, dict):
+            return [dict(v)]
+        if isinstance(v, list):
+            out: list[dict[str, Any]] = []
+            for x in v:
+                if isinstance(x, dict) and x:
+                    out.append(dict(x))
+            return out
+        raise TypeError("included/excluded must be a dict or list of dicts")
+
+
 
     @model_validator(mode="after")
     def _basic_sanity(self) -> "Tour":
@@ -130,8 +198,6 @@ class Tour(BaseModel):
             object.__setattr__(self, "destinations", deduped)  # frozen model
         return self
 
-
-# ---------- Deterministic Filter Contract ----------
 
 class TourFilter(BaseModel):
     """

@@ -55,23 +55,15 @@ def _parse_price(value: Any) -> float | None:
 
 
 def _normalize_tour_payload(raw: Mapping[str, Any]) -> dict[str, Any]:
-    """
-    Adapter layer: convert frontend JSON shape -> backend Tour schema shape.
-
-    Goal:
-    - Keep Tour model strict (extra='forbid' ok)
-    - Only emit keys that Tour actually supports
-    - Convert known mismatches (price_eur -> price_per_person, etc.)
-    """
     data: dict[str, Any] = dict(raw)
 
-    # 1) price mapping: JSON has price_eur like "1245€"
+    # price_eur -> price_per_person
     if "price_per_person" not in data and "price_eur" in data:
         parsed = _parse_price(data.get("price_eur"))
         if parsed is not None:
             data["price_per_person"] = parsed
 
-    # 2) destinations fallback: if JSON has start_city/end_city
+    # destinations fallback from start_city/end_city
     if "destinations" not in data:
         start = data.get("start_city")
         end = data.get("end_city")
@@ -83,13 +75,15 @@ def _normalize_tour_payload(raw: Mapping[str, Any]) -> dict[str, Any]:
         if dests:
             data["destinations"] = dests
 
-    # 3) name/title compatibility (only if missing)
+    # legacy name
     if "name" not in data and isinstance(data.get("title"), str):
         data["name"] = data["title"]
 
-    # 4) keep only fields Tour allows
+    # keep only Tour fields
     allowed = set(Tour.model_fields.keys())
     return {k: v for k, v in data.items() if k in allowed}
+
+
 
 
 @dataclass(slots=True)

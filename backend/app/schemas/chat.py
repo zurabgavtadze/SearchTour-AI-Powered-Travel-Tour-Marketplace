@@ -1,8 +1,8 @@
 from __future__ import annotations
+from datetime import datetime, timezone
 
-from datetime import datetime
 from enum import Enum
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -36,6 +36,22 @@ class ChatContext(BaseModel):
         default=None,
         description="BCP-47 language tag like 'en' or 'en-US'.",
         max_length=16,
+    )
+    # --- LLM Connection V1 (Phase 1) ---
+    user_language: str | None = Field(
+        default=None,
+        description="Detected ISO language code (e.g., en, es, ka).",
+        max_length=16,
+    )
+    original_text: str | None = Field(
+        default=None,
+        description="Original user input (pre-translation).",
+        max_length=4000,
+    )
+    question_en: str | None = Field(
+        default=None,
+        description="Normalized English question used for routing/RAG/tools.",
+        max_length=4000,
     )
 
     @model_validator(mode="after")
@@ -118,6 +134,12 @@ class Citation(BaseModel):
         max_length=500,
         description="File path or URL-like string (no guarantee it's public).",
     )
+    url: str | None = Field(
+    default=None,
+    max_length=500,
+    description="Alias for uri (kept for frontend compatibility).",
+    )
+
 
     snippet: str = Field(min_length=1, max_length=1200)
 
@@ -191,15 +213,21 @@ class ChatMeta(BaseModel):
     Optional metadata for debugging / observability.
     Keep small. Safe to return to frontend.
     """
-
     model_config = ConfigDict(extra="forbid")
 
     request_id: str | None = Field(default=None, min_length=1, max_length=64)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     # Retrieval diagnostics (safe, no secrets)
     retrieved_chunks: int | None = Field(default=None, ge=0)
     model: str | None = Field(default=None, max_length=120)
+
+    # --- LLM Connection V1 (Phase 1) ---
+    user_language: str | None = Field(default=None, description="Detected ISO language code (e.g., en, es, ka).")
+    original_text: str | None = Field(default=None, description="Original user input (pre-translation).")
+    question_en: str | None = Field(default=None, description="Normalized English question used for routing/RAG/tools.")
+
+    debug_trace: dict[str, Any] | None = None
 
 
 class ChatResponse(BaseModel):

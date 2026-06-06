@@ -2,7 +2,123 @@ import Image from "next/image";
 
 import styles from "./Why.module.css";
 
-export default function WhySearchTourPage() {
+import { loadMdCard } from "@/lib/docs/loadMdCard";
+import type { MdCard } from "@/lib/docs/parseMdCard";
+
+
+// (optional) if you have a batch loader:
+// import { loadMdCards } from "@/lib/docs/loadMdCards";
+
+export default async function WhySearchTourPage() {
+const [
+  findBestFit,
+
+  tripTypeInfo,
+  smallGroup,
+  largeGroup,
+  privateTour,
+  familyTour,
+
+  travelStyleInfo,
+  styleClassic,
+  styleAdventure,
+  styleActive,
+  styleHeritage,
+  styleNature,
+  styleRelaxed,
+  styleFood,
+  styleFamilyFriendly,
+  styleExpedition,
+
+  agesInfo,
+  ageAll,
+  age6,
+  age12,
+  age16,
+
+  serviceLevelInfo,
+  levelEasy,
+  levelMedium,
+  levelActive,
+  levelExplorer,
+] = await Promise.all([
+  loadMdCard("guides/why/find-best-fit.md"),
+
+  loadMdCard("guides/why/trip-types/trip-type-info.md"),
+  loadMdCard("guides/why/trip-types/small-group.md"),
+  loadMdCard("guides/why/trip-types/large-group.md"),
+  loadMdCard("guides/why/trip-types/private.md"),
+  loadMdCard("guides/why/trip-types/family.md"),
+
+  loadMdCard("guides/why/travel-style/travel-style-info.md"),
+  loadMdCard("guides/why/travel-style/classic.md"),
+  loadMdCard("guides/why/travel-style/adventure.md"),
+  loadMdCard("guides/why/travel-style/active.md"),
+  loadMdCard("guides/why/travel-style/heritage-cultural.md"),
+  loadMdCard("guides/why/travel-style/nature-wildlife.md"),
+  loadMdCard("guides/why/travel-style/relaxed-leisured.md"),
+  loadMdCard("guides/why/travel-style/food-wine-culinary.md"),
+  loadMdCard("guides/why/travel-style/family-friendly.md"),
+  loadMdCard("guides/why/travel-style/expedition.md"),
+
+  loadMdCard("guides/why/ages/ages-info.md"),
+  loadMdCard("guides/why/ages/all-ages.md"),
+  loadMdCard("guides/why/ages/6-plus.md"),
+  loadMdCard("guides/why/ages/12-plus.md"),
+  loadMdCard("guides/why/ages/16-plus.md"),
+
+  loadMdCard("guides/why/service-level/service-level-info.md"),
+  loadMdCard("guides/why/service-level/easy.md"),
+  loadMdCard("guides/why/service-level/medium.md"),
+  loadMdCard("guides/why/service-level/active.md"),
+  loadMdCard("guides/why/service-level/explorer.md"),
+]);
+
+
+const tripTypes = {
+  small: smallGroup,
+  large: largeGroup,
+  private: privateTour,
+  family: familyTour,
+};
+
+const travelStyles: Array<{ id: string; card: MdCard }> = [
+  { id: "style-classic", card: styleClassic },
+  { id: "style-adventure", card: styleAdventure },
+  { id: "style-active", card: styleActive },
+  { id: "style-heritage", card: styleHeritage },
+  { id: "style-nature", card: styleNature },
+  { id: "style-relaxed", card: styleRelaxed },
+  { id: "style-food", card: styleFood },
+  { id: "style-family-friendly", card: styleFamilyFriendly },
+  { id: "style-expedition", card: styleExpedition },
+];
+
+const ages: Array<{ id: string; card: MdCard }> = [
+  { id: "age-all", card: ageAll },
+  { id: "age-6", card: age6 },
+  { id: "age-12", card: age12 },
+  { id: "age-16", card: age16 },
+];
+
+const serviceLevels: Array<{ id: string; card: MdCard }> = [
+  { id: "level-easy", card: levelEasy },
+  { id: "level-medium", card: levelMedium },
+  { id: "level-active", card: levelActive },
+  { id: "level-explorer", card: levelExplorer },
+];
+
+const renderParagraphs = (text?: string) => {
+  if (!text) return null;
+
+  return text
+    .trim()
+    .split(/\n\s*\n/g) // split by blank lines
+    .map((p, i) => (
+      <p key={i}>{p.replace(/\n/g, " ").trim()}</p>
+    ));
+};
+
   return (
     <main className={styles.page}>
       {/* A) HERO */}
@@ -41,64 +157,45 @@ export default function WhySearchTourPage() {
           </p>
         </section>
 
-        {/* C) SECTION 2 */}
+
+        {/* C) SECTION 2 (from markdown) */}
         <section className={styles.section} aria-labelledby="find-best-fit">
-          <h4 id="find-best-fit">Find Your Best Fit</h4>
-          <p>
-            Use the guides below to see whether this itinerary matches your travel habits, comfort
-            level, and crew. Trip Type shows the group size and how you’ll move (small group, large
-            group, private, or family). Travel Style explains the vibe—classic sightseeing, active
-            days, culture, nature, food, beach, or expedition energy. Age guidance helps set
-            expectations for pacing and activities; minors are welcome when eligible, with a
-            parent/guardian responsible. Finally, the Service Level (Easy to Explorer) highlights
-            the physical demand so you can book with confidence.
-          </p>
+          <h4 id="find-best-fit">{findBestFit.title}</h4>
+          {findBestFit.subtitle && <p>{findBestFit.subtitle}</p>}
+          {findBestFit.body && <p>{findBestFit.body}</p>}
         </section>
 
-        {/* D) SECTION 3: Trip Type */}
+        {/* D) SECTION 3: Trip Type (from markdown) */}
         <section className={styles.section} aria-labelledby="trip-type">
-          <h5 id="trip-type">Trip Type</h5>
+          <h5 id="trip-type">{tripTypeInfo.title}</h5>
+
+          {/* section text */}
+          {tripTypeInfo.subtitle && <p>{tripTypeInfo.subtitle}</p>}
+          {tripTypeInfo.body && <p>{tripTypeInfo.body}</p>}
 
           <div className={styles.cards}>
             <article className={styles.card} aria-labelledby="trip-type-small">
-              <h6 id="trip-type-small">Small Group</h6>
-              <p>
-                Travel in a small group (usually 6–12 guests) with a guide and shared transport. You
-                get a social vibe without feeling crowded, easier access to local spots, and a
-                smoother pace than big buses. Great for solo travelers, friends, or colleagues who
-                want comfort, flexibility, and better value than private.
-              </p>
+              <h6 id="trip-type-small">{tripTypes.small.title}</h6>
+              {tripTypes.small.subtitle && <p>{tripTypes.small.subtitle}</p>}
+              {renderParagraphs(tripTypes.small.body)}
             </article>
 
             <article className={styles.card} aria-labelledby="trip-type-large">
-              <h6 id="trip-type-large">Large Group</h6>
-              <p>
-                Large group tours (often 20–50+) follow a fixed itinerary with a tour leader and
-                coach transport. They’re efficient for covering highlights, keeping costs low, and
-                handling logistics fast. Best for schools, clubs, companies, and budget-focused
-                travelers who enjoy structure, shared energy, and clearly planned schedules.
-              </p>
+              <h6 id="trip-type-large">{tripTypes.large.title}</h6>
+              {tripTypes.large.subtitle && <p>{tripTypes.large.subtitle}</p>}
+              {renderParagraphs(tripTypes.large.body)}
             </article>
 
             <article className={styles.card} aria-labelledby="trip-type-private">
-              <h6 id="trip-type-private">Private</h6>
-              <p>
-                Private tours are tailored experiences for just you and your party, with your own
-                guide and vehicle. You choose the pace, stops, and interests—perfect for
-                photographers, couples, VIP guests, or colleagues on tight schedules. Benefits:
-                maximum flexibility, privacy, comfort, and deeper local focus without group waiting.
-              </p>
+              <h6 id="trip-type-private">{tripTypes.private.title}</h6>
+              {tripTypes.private.subtitle && <p>{tripTypes.private.subtitle}</p>}
+              {renderParagraphs(tripTypes.private.body)}
             </article>
 
             <article className={styles.card} aria-labelledby="trip-type-family">
-              <h6 id="trip-type-family">Family</h6>
-              <p>
-                Family tours are designed around mixed ages, with a relaxed pace, shorter travel
-                legs, and kid-friendly activities. Ideal for parents, grandparents, and
-                multi-generational groups who want smooth logistics and shared memories. Benefits:
-                safer planning, flexible timing, family rooms/transport options, and experiences
-                everyone can enjoy.
-              </p>
+              <h6 id="trip-type-family">{tripTypes.family.title}</h6>
+              {tripTypes.family.subtitle && <p>{tripTypes.family.subtitle}</p>}
+              {renderParagraphs(tripTypes.family.body)}
             </article>
           </div>
 
@@ -114,110 +211,21 @@ export default function WhySearchTourPage() {
           </div>
         </section>
 
-        {/* E) SECTION 4: Travel Style */}
+
+        {/* E) SECTION 4: Travel Style (from markdown) */}
         <section className={styles.section} aria-labelledby="travel-style">
-          <h5 id="travel-style">Travel Style</h5>
+          <h5 id="travel-style">{travelStyleInfo.title}</h5>
+          {travelStyleInfo.subtitle && <p>{travelStyleInfo.subtitle}</p>}
+          {renderParagraphs(travelStyleInfo.body)}
 
           <div className={styles.cards}>
-            <article className={styles.card} aria-labelledby="style-classic">
-              <h6 id="style-classic">Classic</h6>
-              <p>
-                A balanced, “best-of” trip style covering top sights with comfortable pacing and
-                reliable logistics. Expect guided highlights, time for photos and cafés, and
-                well-planned transport. Ideal for first-time visitors, mixed groups, and travelers
-                who want iconic experiences without intense physical demands.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="style-adventure">
-              <h6 id="style-adventure">Adventure</h6>
-              <p>
-                Built for thrill and discovery—off-the-beaten-path routes, rugged landscapes, and
-                memorable challenges. Activities may include trekking, rafting, desert drives, or
-                remote stays. Great for curious travelers who value stories over comfort and are
-                happy with changing conditions and flexible plans.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="style-active">
-              <h6 id="style-active">Active</h6>
-              <p>
-                Movement-first travel focused on hiking, cycling, paddling, or multi-sport days. The
-                itinerary is designed around fitness and time outdoors, with practical lodging and
-                early starts. Best for travelers who enjoy earning views, staying energized, and
-                building the trip around daily activity.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="style-heritage">
-              <h6 id="style-heritage">Heritage/Cultural</h6>
-              <p>
-                Centered on history, traditions, and local life—museums, UNESCO sites, architecture,
-                crafts, and community experiences. Often includes guides, storytelling, and meaningful
-                context. Ideal for travelers who want deeper understanding, authentic encounters, and
-                a strong sense of place.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="style-nature">
-              <h6 id="style-nature">Nature/Wildlife</h6>
-              <p>
-                Designed around landscapes and animals—national parks, safaris, birding, forests, and
-                marine life. Expect sunrise outings, respectful viewing rules, and expert naturalist
-                guidance. Great for photographers and nature lovers who prefer quiet moments, fresh
-                air, and low-impact exploration.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="style-relaxed">
-              <h6 id="style-relaxed">Relaxed/Leisured</h6>
-              <p>
-                Slow-paced trips with more free time, fewer early mornings, and flexible days. Think
-                scenic drives, easy walks, spas, cafés, and comfort-focused stays. Best for travelers
-                who want to unwind, recharge, and enjoy destinations without rushing from one
-                highlight to the next.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="style-beach">
-              <h6 id="style-beach">Beach/Island Escape</h6>
-              <p>
-                Sun, sea, and simple joy—coastal resorts, island hops, snorkel days, and sunset
-                dinners. The focus is downtime with optional water activities and light excursions.
-                Ideal for couples, friends, and families looking for warm weather, easy rhythms, and
-                stress-free travel.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="style-food">
-              <h6 id="style-food">Food/Wine (Culinary)</h6>
-              <p>
-                A taste-led journey featuring local markets, cooking classes, chef spots, vineyards,
-                and regional specialties. Expect curated tastings and cultural context through
-                cuisine. Perfect for travelers who plan days around meals, enjoy social dining, and
-                want to “know” a place by flavor.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="style-family-friendly">
-              <h6 id="style-family-friendly">Family-Friendly</h6>
-              <p>
-                Trips designed for all ages with kid-safe logistics, shorter drives, flexible timing,
-                and interactive activities. Includes family rooms, easy meals, and breaks built in.
-                Great for parents and multi-generational groups who want smooth planning, shared fun,
-                and happy energy.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="style-expedition">
-              <h6 id="style-expedition">Expedition</h6>
-              <p>
-                Remote, immersive travel to hard-to-reach regions (polar, desert, deep jungle, high
-                mountains). Often includes specialist leaders, small teams, and expedition-style
-                operations. Best for experienced travelers seeking rare destinations, real
-                conditions, and serious learning with strong safety planning.
-              </p>
-            </article>
+            {travelStyles.map(({ id, card }) => (
+              <article key={id} className={styles.card} aria-labelledby={id}>
+                <h6 id={id}>{card.title}</h6>
+                {card.subtitle && <p>{card.subtitle}</p>}
+                {renderParagraphs(card.body)}
+              </article>
+            ))}
           </div>
 
           <div className={styles.imageBlock}>
@@ -232,46 +240,21 @@ export default function WhySearchTourPage() {
           </div>
         </section>
 
-        {/* F) SECTION 5: AGES */}
+
+        {/* F) SECTION 5: AGES (from markdown) */}
         <section className={styles.section} aria-labelledby="ages">
-          <h5 id="ages">AGES:</h5>
+          <h5 id="ages">{agesInfo.title}</h5>
+          {agesInfo.subtitle && <p>{agesInfo.subtitle}</p>}
+          {renderParagraphs(agesInfo.body)}
 
           <div className={styles.cards}>
-            <article className={styles.card} aria-labelledby="age-all">
-              <h6 id="age-all">All ages</h6>
-              <p>
-                Open to everyone. Kids are welcome when the itinerary suits them. Parents/guardians
-                are responsible for minors at all times, including safety, behavior, and supervision
-                during activities.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="age-6">
-              <h6 id="age-6">6+</h6>
-              <p>
-                Best for school-age kids who can handle longer days and basic instructions. A guardian
-                must accompany anyone under 18 and stay responsible for supervision, comfort, and
-                safety throughout the tour.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="age-12">
-              <h6 id="age-12">12+</h6>
-              <p>
-                Designed for teens and adults with more walking, earlier starts, and fuller
-                schedules. Under-18 travelers must be with a parent/guardian who remains responsible
-                for decisions, safety, and participation limits.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="age-16">
-              <h6 id="age-16">16+</h6>
-              <p>
-                A grown-up pace with fewer kid-focused breaks and activities that may require
-                maturity. Guests under 18 must travel with a parent/guardian, who is responsible for
-                supervision and meeting any activity requirements.
-              </p>
-            </article>
+            {ages.map(({ id, card }) => (
+              <article key={id} className={styles.card} aria-labelledby={id}>
+                <h6 id={id}>{card.title}</h6>
+                {card.subtitle && <p>{card.subtitle}</p>}
+                {renderParagraphs(card.body)}
+              </article>
+            ))}
           </div>
 
           <div className={styles.imageBlock}>
@@ -286,50 +269,21 @@ export default function WhySearchTourPage() {
           </div>
         </section>
 
-        {/* G) SECTION 6: SERVICE LEVEL */}
+
+        {/* G) SECTION 6: SERVICE LEVEL (from markdown) */}
         <section className={styles.section} aria-labelledby="service-level">
-          <h5 id="service-level">SERVICE LEVEL:</h5>
+          <h5 id="service-level">{serviceLevelInfo.title}</h5>
+          {serviceLevelInfo.subtitle && <p>{serviceLevelInfo.subtitle}</p>}
+          {renderParagraphs(serviceLevelInfo.body)}
 
           <div className={styles.cards}>
-            <article className={styles.card} aria-labelledby="level-easy">
-              <h6 id="level-easy">Easy</h6>
-              <p>
-                Relaxed pace with minimal physical effort. Expect short walks on mostly flat ground,
-                plenty of breaks, and comfortable transport between highlights. Great if you prefer
-                sightseeing over exercise, are new to guided tours, or want a smooth trip with
-                low-impact days.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="level-medium">
-              <h6 id="level-medium">Medium</h6>
-              <p>
-                A balanced level with regular walking and some stairs, uneven streets, or gentle
-                hills. Days may feel full but include rest stops. Ideal for most travelers with
-                average fitness who can stay active for several hours and enjoy a mix of guided
-                visits and free time.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="level-active">
-              <h6 id="level-active">Active</h6>
-              <p>
-                For travelers who like to move. Expect longer walking days, faster pacing, early
-                starts, and occasional challenging terrain. Some activities may be optional but the
-                overall itinerary is physical. Best if you’re comfortable being on your feet for
-                much of the day and can handle hills and varied surfaces.
-              </p>
-            </article>
-
-            <article className={styles.card} aria-labelledby="level-explorer">
-              <h6 id="level-explorer">Explorer</h6>
-              <p>
-                The most demanding level—big days, remote areas, and conditions that can change.
-                Expect long distances, early mornings, fewer comfort breaks, and more rugged routes.
-                Designed for strong fitness and adventurous mindset. Ideal if you want deeper access,
-                don’t mind effort, and can adapt to unpredictable schedules.
-              </p>
-            </article>
+            {serviceLevels.map(({ id, card }) => (
+              <article key={id} className={styles.card} aria-labelledby={id}>
+                <h6 id={id}>{card.title}</h6>
+                {card.subtitle && <p>{card.subtitle}</p>}
+                {renderParagraphs(card.body)}
+              </article>
+            ))}
           </div>
 
           <div className={styles.imageBlock}>
@@ -343,6 +297,7 @@ export default function WhySearchTourPage() {
             />
           </div>
         </section>
+
       </div>
     </main>
   );

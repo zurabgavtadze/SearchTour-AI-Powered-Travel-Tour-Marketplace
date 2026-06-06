@@ -73,7 +73,7 @@ def _require_langchain_splitter() -> Any:
     try:
         # LangChain splitters are often in this package now:
         # pip install langchain-text-splitters
-        from langchain_text_splitters import RecursiveCharacterTextSplitter  # type: ignore
+        from langchain_text_splitters import RecursiveCharacterTextSplitter  
         return RecursiveCharacterTextSplitter
     except Exception as e:  # noqa: BLE001
         raise RuntimeError(
@@ -156,7 +156,7 @@ def chunk_documents(
             start_index: int | None = None
             try:
                 # Some splitter versions store it like this
-                start_index = int(part.metadata.get("start_index"))  # type: ignore[arg-type]
+                start_index = int(part.metadata.get("start_index")) 
             except Exception:  # noqa: BLE001
                 start_index = None
 
@@ -211,7 +211,7 @@ def embed_and_upsert(
                 vectorstore.delete(ids=ids)
             except TypeError:
                 # Some wrappers use positional ids
-                vectorstore.delete(ids)  # type: ignore[arg-type]
+                vectorstore.delete(ids) 
             except Exception:
                 # If delete isn't supported or fails, we still try to add.
                 pass

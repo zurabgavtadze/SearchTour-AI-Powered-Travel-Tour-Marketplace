@@ -1,4 +1,4 @@
-import AssistantChat from "@/src/components/AssistantChat/AssistantChat";
+import AssistantChat from "@/components/AssistantChat/AssistantChat";
 
 type Props = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;

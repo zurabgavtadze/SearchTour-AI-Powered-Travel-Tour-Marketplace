@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Optional
+from typing import Optional, Mapping, cast
+
 
 import httpx
 
@@ -20,14 +21,18 @@ def _mapbox_city_to_country(token: str, city: str) -> Optional[str]:
         return None
 
     url = f"https://api.mapbox.com/geocoding/v5/mapbox.places/{city}.json"
-    params = {
-        "access_token": token,
-        # Cities might appear as "place" or "locality" depending on the region/data.
-        "types": "place,locality",
-        "limit": 5,
-        "language": "en",
-        "autocomplete": "false",
-    }
+    params = cast(
+        Mapping[str, str | int | float | bool | None],
+        {
+            "access_token": token,
+            # Cities might appear as "place" or "locality" depending on the region/data.
+            "types": "place,locality",
+            "limit": 5,
+            "language": "en",
+            "autocomplete": "false",
+        },
+    )
+
 
     try:
         r = httpx.get(url, params=params, timeout=5.0)
